@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GC-MS virtuelle — V6.4.0 Master</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#e9eef5;--panel:#ffffff;--panel-alt:#f8fafc;--ink:#0f172a;--mut:#475569;--line:#cbd5e1;--line-soft:#e2e8f0;
+  --hdr-band:#e2e8f0;--hdr-ink:#334155;--zebra:#f8fafc;--hover:#eef6f6;
+  --console:#0f172a;--console-2:#1e293b;--console-line:#334155;--console-ink:#f8fafc;--console-mut:#94a3b8;
+  --acc:#059669;--acc-hov:#047857;--acc-soft:#ecfdf5;--teal:#0f766e;--on:#ffffff;
+  --warn:#b45309;--warn-bg:#fffbeb;--warn-line:#fcd34d;
+  --scr:#0b1220;--lcd:#020617;--lcd-line:#1e293b;--lcd-val:#34d399;--trace:#f2a93b;--grid:#243347;--lit:#f59e0b;
+  --r:5px;--mono:"JetBrains Mono",ui-monospace,monospace;--sans:"Source Sans 3",system-ui,-apple-system,sans-serif;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0b1120;--panel:#131c2e;--panel-alt:#0f172a;--ink:#e2e8f0;--mut:#94a3b8;--line:#263449;--line-soft:#1e293b;
+  --hdr-band:#1a263b;--hdr-ink:#cbd5e1;--zebra:#101827;--hover:#182a38;
+  --console:#070c16;--console-2:#0f172a;--console-line:#1e293b;--console-ink:#f1f5f9;--console-mut:#94a3b8;
+  --acc:#10b981;--acc-hov:#059669;--acc-soft:#064e3b;--teal:#2dd4bf;--on:#022c22;
+  --warn:#f59e0b;--warn-bg:#291f0a;--warn-line:#92400e;
+  --scr:#070d18;--lcd:#020617;--lcd-line:#1e293b;--lcd-val:#34d399;--grid:#1e293b;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0b1120;--panel:#131c2e;--panel-alt:#0f172a;--ink:#e2e8f0;--mut:#94a3b8;--line:#263449;--line-soft:#1e293b;
+  --hdr-band:#1a263b;--hdr-ink:#cbd5e1;--zebra:#101827;--hover:#182a38;
+  --console:#070c16;--console-2:#0f172a;--console-line:#1e293b;--console-ink:#f1f5f9;--console-mut:#94a3b8;
+  --acc:#10b981;--acc-hov:#059669;--acc-soft:#064e3b;--teal:#2dd4bf;--on:#022c22;
+  --warn:#f59e0b;--warn-bg:#291f0a;--warn-line:#92400e;
+  --scr:#070d18;--lcd:#020617;--lcd-line:#1e293b;--lcd-val:#34d399;--grid:#1e293b;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+
+/* ===== Barre supérieure : console d'instrument ===== */
+header{
+  width:100%;max-width:none;margin:0;
+  padding:12px 20px 10px;
+  background:linear-gradient(180deg,var(--console) 0%,var(--console-2) 100%);
+  color:var(--console-ink);
+  border-bottom:1px solid var(--console-line);
+}
+header h1{
+  margin:0;font-size:20px;font-weight:700;letter-spacing:.01em;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+header h1 span{
+  font:600 11px/1 var(--mono)!important;color:#6ee7b7!important;
+  background:rgba(16,185,129,.14);border:1px solid rgba(52,211,153,.35);
+  padding:4px 7px;border-radius:4px;letter-spacing:.04em;text-transform:uppercase;
+}
+header > p{margin:3px 0 0;color:var(--console-mut)!important;font-size:12.5px!important;max-width:1200px}
+header > p b{color:#fbbf24}
+header > div{margin-top:9px!important;gap:8px!important}
+header button{
+  background:rgba(255,255,255,.07);color:var(--console-ink);border:1px solid #475569;
+  border-radius:4px;padding:5px 11px!important;font-size:12.5px!important;font-weight:600;
+  transition:background .15s,border-color .15s;
+}
+header button:hover{background:rgba(255,255,255,.14);border-color:#64748b}
+header label{color:#cbd5e1!important;font-size:12.5px!important;font-weight:600}
+header input#nm{
+  background:#020617;color:#f8fafc;border:1px solid #475569;border-radius:4px;
+  padding:4px 8px!important;font:500 12.5px var(--mono);width:175px!important;
+}
+header section.panel{
+  max-width:none!important;margin:9px 0 0!important;padding:7px 12px!important;
+  background:rgba(15,23,42,.55);border:1px solid var(--console-line);border-radius:4px;color:#cbd5e1;
+}
+header section.panel summary{color:#5eead4;font-size:12.5px;font-weight:600}
+header section.panel .instrument-note{color:#94a3b8;font-size:11.5px}
+header section.panel .two b{color:#f1f5f9}
+
+/* ===== Barre d'onglets logiciels ===== */
+.tabs{
+  display:flex;gap:2px;flex-wrap:wrap;
+  max-width:none;width:100%;margin:0;padding:0 16px;
+  background:var(--console-2);border-bottom:2px solid #0f172a;
+}
+.tabs button{
+  font:600 12px/1 var(--sans);padding:9px 13px;margin:0;
+  background:transparent;color:#94a3b8;
+  border:none;border-bottom:3px solid transparent;border-radius:0;
+  letter-spacing:.02em;transition:color .15s,background .15s,border-color .15s;
+}
+.tabs button:hover{color:#f1f5f9;background:rgba(255,255,255,.05)}
+.tabs button[aria-pressed="true"]{
+  background:rgba(16,185,129,.12);color:#ecfdf5;border-bottom-color:#10b981;
+}
+body[data-mode="simple"] .tabs{display:none}
+
+/* ===== Bandeau défi URL ===== */
+#defiBanner{
+  display:none;max-width:none;margin:8px 16px 0;padding:9px 14px;border-radius:var(--r);
+  background:var(--acc-soft);border:1px solid var(--acc);border-left:4px solid var(--acc);
+  font-size:13px;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;color:var(--ink);
+}
+#defiBanner.warn{background:var(--warn-bg);border-color:var(--warn-line);border-left-color:var(--warn)}
+#defiBanner b{color:var(--acc)}
+#defiBanner.warn b{color:var(--warn)}
+#defiBanner button{font-size:12px;padding:4px 10px}
+
+/* ===== Grille Poste de Travail (Desktop 2 colonnes) ===== */
+main{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:12px;
+  padding:12px 16px 24px;max-width:1760px;margin:0 auto;align-items:start;
+}
+@media(min-width:1100px){
+  main{grid-template-columns:minmax(345px,36%) minmax(0,1fr);gap:12px}
+  main > .left{
+    position:sticky;top:10px;max-height:calc(100vh - 20px);
+    overflow-y:auto;padding-right:4px;
+    scrollbar-width:thin;scrollbar-color:var(--line) transparent;
+  }
+}
+main > *{min-width:0}
+.left{display:flex;flex-direction:column;gap:10px;min-width:0}
+main > div:not(.left){display:flex;flex-direction:column;gap:10px;min-width:0}
+
+/* ===== Panneaux techniques ===== */
+.panel{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+  padding:10px 12px;box-shadow:0 1px 2px rgba(15,23,42,.05);min-width:0;
+}
+.panel > h2{
+  margin:-10px -12px 9px;padding:6px 12px;
+  background:var(--hdr-band);border-bottom:1px solid var(--line);
+  border-radius:calc(var(--r) - 1px) calc(var(--r) - 1px) 0 0;
+  font:700 11px/1.25 var(--sans);text-transform:uppercase;letter-spacing:.07em;color:var(--hdr-ink);
+}
+h2{font-size:12px;margin:0 0 8px;font-weight:700}
+
+/* ===== Formulaires & contrôles compacts ===== */
+.left .instrument-grid{grid-template-columns:minmax(0,1fr);gap:2px 0}
+.left .instrument-grid>*,.left .instrument-grid .row{min-width:0}
+.left .instrument-grid .row input,.left .instrument-grid .row select{min-width:0;max-width:100%}
+.row{
+  display:grid;grid-template-columns:1fr 82px 50px;gap:6px;
+  align-items:center;margin:3px 0;font-size:12.5px;min-height:26px;
+}
+.row small{color:var(--mut);font:500 11px var(--mono);white-space:nowrap}
+input[type=number],input[type=text],#eic,#sim,textarea{
+  font:500 12.5px var(--mono);padding:3px 6px;
+  border:1px solid var(--line);border-radius:4px;
+  background:var(--panel-alt);color:var(--ink);font-variant-numeric:tabular-nums;
+  transition:border-color .15s,box-shadow .15s;
+}
+input[type=number]{width:100%;text-align:right}
+input:focus,select:focus,textarea:focus{border-color:var(--teal);box-shadow:0 0 0 2px rgba(15,118,110,.16);outline:none}
+#sim{width:100%}
+.row select{width:100%;padding:3px 5px;font-size:12.5px}
+.chk{display:flex;gap:6px;align-items:center;font-size:12.5px;margin:2px 0;cursor:pointer}
+.chk input{accent-color:var(--acc);margin:0}
+
+/* Échantillon en grille 2 colonnes compacte */
+#cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 8px}
+#cmp .chk{font-size:12px;padding:2px 4px;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cmp .chk:hover{background:var(--bg)}
+
+/* Boutons logiciels */
+button,select{
+  font:600 12.5px/1.2 var(--sans);border-radius:4px;
+  border:1px solid var(--line);background:var(--panel-alt);color:var(--ink);
+  padding:6px 10px;cursor:pointer;transition:background .15s,border-color .15s,color .15s;
+}
+button:hover{background:var(--bg);border-color:#94a3b8}
+button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button.go{
+  background:var(--acc);color:var(--on);border-color:var(--acc-hov);
+  width:100%;padding:9px 12px;font-size:13.5px;font-weight:700;letter-spacing:.02em;
+  box-shadow:0 1px 2px rgba(5,150,105,.25);
+}
+button.go:hover{background:var(--acc-hov)}
+button.go.dirty{background:var(--warn);border-color:#92400e;color:#ffffff;box-shadow:0 1px 2px rgba(180,83,9,.3)}
+#rst{background:transparent;color:var(--mut);border-color:var(--line);font-size:12px;padding:5px 10px}
+#rst:hover{background:var(--bg);color:var(--ink)}
+.btns{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}
+.btns button{flex:1;font-size:12px;padding:5px 7px;white-space:nowrap}
+.btns:has(#p1){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0 0 8px}
+
+/* ===== Écran chromatogramme & télémétrie LCD ===== */
+.screen{
+  background:var(--scr);border-radius:var(--r);padding:10px;
+  border:1px solid #1e293b;box-shadow:0 2px 6px rgba(15,23,42,.18);
+}
+.top{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
+  margin:0 0 8px;
+}
+.top > span{
+  background:var(--lcd);border:1px solid var(--lcd-line);border-left:3px solid #10b981;
+  border-radius:4px;padding:5px 9px;color:#94a3b8;
+  font:600 11px/1.25 var(--mono);font-variant-numeric:tabular-nums;
+  display:flex;align-items:baseline;justify-content:space-between;gap:5px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.top > span b{color:var(--lcd-val);font-size:14.5px;font-weight:600;letter-spacing:.02em}
+.top > span:nth-child(4){border-left-color:#f59e0b}
+.top > span:nth-child(4) #signalLabel{color:#94a3b8;font-size:10.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.top > span:nth-child(4) #rs{color:#fbbf24}
+@media(max-width:720px){.top{grid-template-columns:repeat(2,minmax(0,1fr))}}
+canvas{width:100%;display:block;touch-action:none;border-radius:3px}
+
+/* ===== Indicateurs (KPI cards) ===== */
+.metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.metric{
+  background:var(--panel-alt);border:1px solid var(--line);border-radius:4px;
+  padding:6px 8px;min-width:0;
+}
+.metric span{display:block;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.metric b{display:block;font:600 14.5px/1.25 var(--mono);margin-top:2px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.instrument-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px}
+.instrument-note{font-size:11.5px;color:var(--mut);margin:4px 0 0;line-height:1.4}
+.quad-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0}
+.quad-controls label{font-size:11.5px;color:var(--mut);font-weight:600}
+.quad-controls input{width:100%;margin-top:3px;padding:4px 6px}
+@media(max-width:600px){.instrument-grid,.quad-controls{grid-template-columns:1fr}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ===== Schéma SVG animé du trajet GC-MS ===== */
+.pipe{
+  margin:0;background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--r);padding:8px 10px;overflow-x:auto;
+  box-shadow:0 1px 2px rgba(15,23,42,.05);
+}
+#gcSvg{width:100%;min-width:540px;height:auto;display:block}
+.st-svg{cursor:pointer;outline:none}
+.st-svg rect.box{fill:var(--panel-alt);stroke:var(--line);stroke-width:1.4;transition:fill .2s,stroke .2s}
+.st-svg .ico{stroke:var(--mut);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .2s}
+.st-svg .ico-fill{fill:var(--mut);transition:fill .2s}
+.st-svg text.lbl{fill:var(--ink);font:600 11.5px var(--sans);text-anchor:middle}
+.st-svg text.sub{fill:var(--mut);font:500 9.5px var(--mono);text-anchor:middle}
+.st-svg:hover rect.box{stroke:var(--acc)}
+.st-svg:focus-visible rect.box{stroke:var(--acc);stroke-width:2.5}
+.st-svg.on rect.box{fill:#fef3c7;stroke:#d97706;stroke-width:2}
+.st-svg.on .ico{stroke:#78350f}
+.st-svg.on .ico-fill{fill:#78350f}
+.st-svg.on text.lbl{fill:#451a03}
+.st-svg.on text.sub{fill:#92400e}
+.flow-line{stroke:var(--line);stroke-width:2.2;fill:none;stroke-dasharray:6 5}
+.pipe.running .flow-line{stroke:var(--lit);animation:flowDash .65s linear infinite}
+@keyframes flowDash{to{stroke-dashoffset:-22}}
+.pipe .sig-wave{stroke:var(--acc);fill:none;stroke-width:1.8;opacity:.3}
+.st-svg.on .sig-wave{stroke:#b45309;opacity:1;animation:sigPulse .9s ease-in-out infinite alternate}
+@keyframes sigPulse{from{opacity:.45}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.pipe.running .flow-line,.st-svg.on .sig-wave{animation:none}}
+#cap{min-height:20px;margin:0;font-size:12px;color:var(--mut)!important;padding:0 2px}
+
+/* ===== Spectre & Contrôle / Tableaux analytiques ===== */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px;margin-top:0;align-items:start}
+@media(max-width:1320px){.two{grid-template-columns:1fr}}
+#warn p{margin:3px 0;font-size:12.5px;color:var(--warn);line-height:1.35}
+#warn p.ok{color:var(--acc);font-weight:600}
+.table-wrap{
+  overflow:auto;max-width:100%;max-height:360px;
+  border:1px solid var(--line);border-radius:4px;background:var(--panel);
+}
+.table-wrap table{min-width:740px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+thead th{
+  position:sticky;top:0;z-index:2;
+  background:var(--hdr-band);color:var(--hdr-ink);
+  border-bottom:2px solid var(--line);border-right:1px solid var(--line-soft);
+  padding:5px 7px;font:700 10.5px/1.2 var(--sans);
+  text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;
+}
+td,th{text-align:left;padding:4px 7px;border-bottom:1px solid var(--line-soft);border-right:1px solid var(--line-soft)}
+td:last-child,th:last-child{border-right:none}
+td:nth-child(n+2),th:nth-child(n+2){font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:nth-child(even){background:var(--zebra)}
+tbody tr:hover{background:var(--hover)}
+#jT td,#jT th{font-family:inherit;text-align:left;font-size:12px;vertical-align:top}
+#jT small{color:var(--mut)}
+#tb tr.hid{opacity:.55}
+
+/* ===== Bibliothèque, Diagnostic, Liens ===== */
+details summary{cursor:pointer;color:var(--teal);font-size:12.5px;font-weight:600}
+.lib-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0}
+.lib-controls label{font-size:12px;color:var(--mut);font-weight:600}
+.lib-controls input,.lib-controls select{display:block;width:100%;margin-top:3px;padding:4px 6px}
+.lib-toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.lib-toolbar label{font-size:12px}
+.lib-results{overflow-x:auto;margin-top:8px}
+.lib-results table{min-width:680px}
+.lib-results td,.lib-results th{padding:5px 7px}
+.lib-muted{font-size:11.5px;color:var(--mut);margin:4px 0}
+.lib-status{
+  font-size:12px;padding:6px 9px;border:1px solid var(--line);
+  border-radius:4px;background:var(--panel-alt);margin:6px 0;
+}
+.lib-status.warn{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-line)}
+.file-label{
+  display:inline-flex;gap:6px;align-items:center;padding:5px 8px;
+  border:1px solid var(--line);border-radius:4px;background:var(--panel-alt);
+  font-size:12px;cursor:pointer;
+}
+.file-label input{max-width:190px;font-size:11px}
+.fault-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0 6px}
+.badge-ok{color:var(--acc);font-weight:700}
+.badge-err{color:var(--warn);font-weight:700}
+#dirty{font-size:12px;color:var(--warn);margin:5px 0 0;min-height:16px;font-weight:600}
+footer{
+  max-width:1760px;margin:0 auto;padding:8px 16px 20px;
+  color:var(--mut);font-size:11.5px;border-top:1px solid var(--line);
+}
+
+/* ===== Modes & Vues ===== */
+body[data-mode="simple"] .adv{display:none!important}
+.q-simple,.q-complet,.q-exam{display:none}
+body[data-mode="simple"]:not(.exam) .q-simple{display:block}
+body[data-mode="complet"]:not(.exam) .q-complet{display:block}
+body.exam .q-exam{display:block}
+body.exam .noexam,body.exam #lb,body.exam #lib,body.exam #u2,body.exam #gal{display:none!important}
+.exam #exam{background:#d97706!important;border-color:#b45309!important;color:#ffffff!important}
+body[data-view="tp1"] .vw:not([data-views~="tp1"]),
+body[data-view="chrom"] .vw:not([data-views~="chrom"]),
+body[data-view="spec"] .vw:not([data-views~="spec"]),
+body[data-view="quant"] .vw:not([data-views~="quant"]),
+body[data-view="diag"] .vw:not([data-views~="diag"]),
+body[data-view="eval"] .vw:not([data-views~="eval"]){display:none!important}
+.only-tp1{display:none}
+body[data-view="tp1"] .only-tp1{display:block}
+@media print{.tabs,#defiBanner button,main>.left{position:static;max-height:none;overflow:visible}}
+@media(max-width:600px){.lib-controls{grid-template-columns:1fr}}
+</style>
+</style><script>addEventListener('error',e=>{const b=document.getElementById('errb');if(b){b.style.display='block';b.textContent='Erreur de chargement : '+e.message+'. Certaines fonctions peuvent être inactives : rechargez la page ou prévenez l’enseignant.'}});</script>
+</head>
+<body data-mode="simple">
+<div id="errb" role="alert" style="display:none;background:#9a1b1b;color:#fff;padding:8px 14px;font-size:14px"></div>
+<header><h1>GC-MS virtuelle <span style="font-size:15px;color:var(--acc)">V6.4.0 Master</span></h1><p>Simulateur pédagogique GC-MS : réglez la méthode, lancez l’analyse, diagnostiquez les pannes et exploitez chromatogrammes, spectres et indices (Kováts isotherme / LRI van den Dool–Kratz programmé).</p><p style="font-size:13px;color:var(--warn);margin-top:6px"><b>Statut scientifique :</b> les profils, temps de rétention et spectres sont simulés à des fins pédagogiques. Ils ne constituent ni des prédictions chromatographiques validées ni des mesures instrumentales.</p><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px"><button id="mode" style="font-size:12px;padding:4px 10px">Mode : Simple</button><button id="exam" style="font-size:12px;padding:4px 10px">Mode examen</button><label style="font-size:13px;display:inline-flex;gap:6px;align-items:center" title="Saisissez votre nom avant de répondre aux évaluations : le modifier régénère les questions.">Étudiant <input type="text" id="nm" placeholder="Nom Prénom" style="width:160px;font-size:13px;padding:3px 6px"></label></div><section class="panel" style="max-width:1240px;margin:8px auto 0;padding:10px 14px">
+<details><summary style="font-weight:700">Guide pédagogique enseignant — objectifs et déroulement suggéré</summary>
+<div class="two" style="margin-top:8px">
+ <div><b>Objectifs d'apprentissage</b><ul style="margin:4px 0 4px 18px;padding:0;font-size:14px"><li>Relier les paramètres d'injection et de colonne à la forme et à la rétention des pics.</li><li>Différencier Scan/TIC, EIC et SIM.</li><li>Interpréter les ions caractéristiques, ions moléculaires et motifs isotopiques.</li><li>Combiner spectre et indice de rétention en vérifiant les conditions et la provenance.</li><li>Reconnaître les limites d'un modèle simulé et d'une quantification non validée.</li></ul></div>
+ <div><b>Déroulement possible (45–90 min)</b><ol style="margin:4px 0 4px 18px;padding:0;font-size:14px"><li>Découverte : méthode standard et QCM.</li><li>Manipulation : préréglages « rampe trop rapide », « injecteur froid » et « splitless ».</li><li>Interprétation : EIC, spectres et ions isotopiques.</li><li>Approfondissement : indice de rétention et bibliothèque.</li><li>Évaluation : fiche de TP ou défi de méthode.</li></ol></div>
+</div>
+<p class="instrument-note">Consigne : demander aux étudiants de justifier chaque modification de méthode et de distinguer explicitement résultat simulé, donnée importée et donnée expérimentale. Aucun résultat de ce simulateur ne remplace une mesure instrumentale.</p>
+</details></section>
+</header>
+<div id="defiBanner" role="status" aria-live="polite"><div id="defiText"></div><button id="defiClose" type="button">Fermer</button></div>
+<nav id="tabs" class="tabs" aria-label="Vues du simulateur"><button type="button" data-t="all" aria-pressed="true">Tout</button><button type="button" data-t="tp1" aria-pressed="false">Vue TP1</button><button type="button" data-t="chrom" aria-pressed="false">Chromatographie</button><button type="button" data-t="spec" aria-pressed="false">Spectrométrie</button><button type="button" data-t="quant" aria-pressed="false">Quantification</button><button type="button" data-t="diag" aria-pressed="false">Diagnostic</button><button type="button" data-t="eval" aria-pressed="false">Évaluation</button></nav>
+<main>
+<div class="left">
+<section class="panel adv noexam only-tp1" id="road"><h2>Feuille de route TP1</h2><p class="instrument-note" style="margin:0 0 6px">Suit vos analyses (manipulations A à G du manuel) et se coche automatiquement.</p><ul id="roadL" style="list-style:none;margin:0;padding:0;font-size:14px"></ul><button id="roadRst" type="button" style="margin-top:6px;font-size:12px;padding:4px 10px">Remettre à zéro</button></section>
+<section class="panel vw" data-views="tp1 chrom"><h2>Colonne et gaz vecteur</h2><div style="display:flex;gap:10px;flex-wrap:wrap;font-size:14px;align-items:center"><label>L <select id="cL"><option>15</option><option selected>30</option><option>60</option></select> m</label><label>d.i. <select id="cD"><option>0.18</option><option selected>0.25</option><option>0.32</option><option>0.53</option></select> mm</label><label>film <select id="cF"><option>0.1</option><option selected>0.25</option><option>0.5</option><option>1</option></select> µm</label></div><div style="margin:6px 0;font-size:14px"><label>Phase stationnaire <select id="cPhase"><option value="db5" selected>5 % phényle / 95 % PDMS (apolaire)</option><option value="wax">Polyéthylène glycol / WAX (polaire)</option></select></label></div><p style="margin:4px 0 2px;font-size:14px">Colonne de référence : 30 m × 0,25 mm × 0,25 µm · T max ≈ 325 °C (DB-5) / 260 °C (WAX)</p><p id="col" style="margin:4px 0 0;font-size:13px;color:var(--mut)"></p><p class="adv noexam" style="font-size:12px;color:var(--mut);margin:5px 0 0">V6.2 : écoulement laminaire compressible à débit massique constant (μ(T) et ū(T) recalculés le long de la rampe) ; rétention calibrée sur les indices de rétention (DB-5 et WAX, série homologue des n-alcanes) ; pentes dI/dT illustratives. Indices de départ : valeurs indicatives (ordre de grandeur de la littérature), à vérifier sur NIST WebBook avant tout usage.</p></section>
+<section class="panel vw" data-views="tp1 chrom" id="injectorPanel"><h2>Injecteur, interface et gaz vecteur</h2>
+<div class="instrument-grid">
+<label class="row" style="grid-template-columns:1fr 1.2fr"><span>Gaz vecteur</span><select id="gas"><option value="He" selected>Hélium (He)</option><option value="H2">Hydrogène (H₂)</option><option value="N2">Azote (N₂)</option></select></label>
+<label class="row" style="grid-template-columns:1fr 1.2fr"><span>Mode d’injection</span><select id="injMode"><option value="split" selected>Split</option><option value="splitless">Splitless</option></select></label>
+<label class="row"><span>Volume injecté</span><input type="number" id="injVol" min="0.1" max="5" step="0.1" value="1"><small>µL</small></label>
+<label class="row"><span>Dilution de l’échantillon</span><input type="number" id="dilution" min="1" max="1000" step="1" value="1"><small>×</small></label>
+<label class="row"><span>Volume du liner</span><input type="number" id="linerVol" min="0.2" max="5" step="0.1" value="0.9"><small>mL</small></label>
+<label class="row"><span>Purge splitless</span><input type="number" id="purgeTime" min="0.1" max="5" step="0.1" value="1"><small>min</small></label>
+<label class="row"><span>Température interface</span><input type="number" id="interfaceT" min="100" max="350" step="5" value="280"><small>°C</small></label>
+<label class="row"><span>Pression sortie colonne / interface</span><input type="number" id="outletMbar" min="0.2" max="20" step="0.1" value="1"><small>mbar abs.</small></label>
+</div>
+<div id="injectorMetrics" class="metric-grid" style="margin-top:8px">
+<div class="metric"><span>Pression entrée estimée</span><b>—</b></div><div class="metric"><span>Débit évent split</span><b>—</b></div><div class="metric"><span>Volume vapeur estimé</span><b>—</b></div><div class="metric"><span>Fraction transférée</span><b>—</b></div>
+</div>
+<p class="instrument-note">Débit exprimé en mL/min de référence (1 bar, 25 °C). L’expansion du solvant suppose de l’acétone idéalement vaporisée (gaz parfait).</p>
+</section>
+<section class="panel adv vw" data-views="spec" id="sourcePanel"><h2>Source d’ionisation EI / CI</h2>
+<div class="instrument-grid">
+<label class="row"><span>Température source</span><input type="number" id="sourceT" min="100" max="350" step="5" value="230"><small>°C</small></label>
+<label class="row"><span>Énergie électronique</span><input type="number" id="electronEnergy" min="10" max="100" step="1" value="70"><small>eV</small></label>
+<label class="row"><span>Courant d’émission</span><input type="number" id="emissionCurrent" min="10" max="300" step="10" value="100"><small>µA</small></label>
+<label class="row"><span>Pression méthane (CI)</span><input type="number" id="ciPressure" min="0.1" max="3" step="0.1" value="0.5"><small>mbar</small></label>
+</div>
+<p class="instrument-note">Le courant d’émission module le signal global. Les spectres EI restent prédéfinis à 70 eV.</p>
+</section>
+<section class="panel adv noexam vw" data-views="diag" id="troublePanel">
+  <h2>Contrôle PFTBA simulé &amp; diagnostic de pannes</h2>
+  <div class="fault-bar">
+    <label style="font-size:13px">État de l’instrument
+      <select id="faultMode">
+        <option value="none" selected>Instrument nominal (aucune panne)</option>
+        <option value="air_leak">Fuite d’air / eau (septum ou raccord)</option>
+        <option value="column_bleed">Saignement sévère de colonne</option>
+        <option value="dirty_liner">Liner contaminé / actif</option>
+        <option value="weak_filament">Filament vieillissant / EM faible</option>
+      </select>
+    </label>
+    <button id="faultRand" type="button">Panne aléatoire (défi)</button>
+    <button id="runTune" type="button">Simuler le contrôle PFTBA</button>
+  </div>
+  <div id="faultQuiz" style="display:none;margin:8px 0">
+    <label style="font-size:13px">Votre diagnostic :
+      <select id="faultGuess">
+        <option value="">Choisir une panne…</option>
+        <option value="air_leak">Fuite d’air / eau</option>
+        <option value="column_bleed">Saignement sévère de colonne</option>
+        <option value="dirty_liner">Liner contaminé / actif</option>
+        <option value="weak_filament">Filament vieillissant / EM faible</option>
+      </select>
+    </label>
+    <button id="faultCheck" type="button">Vérifier</button>
+    <span id="faultFeedback" style="font-size:13px;margin-left:8px"></span>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:4px">
+    <label style="font-size:12px;color:var(--mut)">Zoom profil FWHM :
+      <select id="tuneZoom" style="font-size:12px;padding:3px 6px">
+        <option value="69" selected>m/z 69 (et 70)</option>
+        <option value="219">m/z 219 (et 220)</option>
+        <option value="502">m/z 502 (et 503)</option>
+      </select>
+    </label>
+    <span style="font-size:11px;color:var(--mut)">Pointillés : référence 0,60 u</span>
+  </div>
+  <canvas id="tuneCv" height="225" style="background:var(--scr);border-radius:8px;margin-top:6px" aria-label="Spectre PFTBA simulé et zoom gaussien FWHM"></canvas>
+  <p id="tuneReport" class="instrument-note">Cliquez sur « Simuler le contrôle PFTBA » pour observer des profils pédagogiques (m/z 69, 219, 502 et gaz résiduels 18, 28, 32, 44). Ce module ne règle pas un instrument réel.</p>
+</section>
+<section class="panel vw" data-views="tp1 chrom"><h2>Méthode</h2><div id="ctl"></div>
+<label class="row" style="grid-template-columns:1fr 1.4fr"><span>Mode thermique</span><select id="thermalMode"><option value="programmed" selected>Température programmée</option><option value="isothermal">Isotherme</option></select></label>
+<label class="row" id="isoTempRow" style="grid-template-columns:1fr 84px 52px;display:none"><span>Température isotherme</span><input type="number" id="isoTemp" min="30" max="320" step="5" value="150"><small>°C</small></label>
+<label class="row" id="isoTimeRow" style="grid-template-columns:1fr 84px 52px;display:none"><span>Durée isotherme</span><input type="number" id="isoTime" min="5" max="60" step="1" value="20"><small>min</small></label>
+<p id="thermalNote" class="instrument-note">Mode programmé : la température suit Ti, le palier initial, la rampe et Tf. En mode isotherme, une température constante et une durée d’analyse sont définies séparément.</p>
+<div id="thermalModeStatus" class="lib-status" role="status" aria-live="polite" style="margin:6px 0">Mode actif : PROGRAMMÉ — calcul de l’indice selon van den Dool–Kratz (LRI).</div>
+<label class="row" style="grid-template-columns:1fr 1.4fr"><span>Ionisation</span><select id="ion"><option value="EI">EI 70 eV</option><option value="CI">CI méthane</option></select></label><label class="row" style="grid-template-columns:1fr 1.4fr"><span>Acquisition</span><select id="acq"><option value="scan">Scan</option><option value="sim">SIM</option></select></label><label class="row" style="grid-template-columns:1fr 1.4fr"><span>Ions SIM (m/z)</span><input id="sim" value="91,92"></label><canvas id="vd" height="110" style="background:var(--scr);border-radius:8px;margin-top:8px" aria-label="Élargissement relatif des pics selon le débit, modèle pédagogique inspiré de Van Deemter"></canvas></section>
+<section class="panel adv vw" data-views="chrom" id="riThermoPanel"><h2>Dépendance thermique de la rétention</h2><details id="riThermoDetails"><summary>Afficher l’évolution de l’indice de Kováts selon la température</summary><p class="instrument-note">Calcul isotherme illustratif entre 80 et 160 °C, avec la colonne, la phase et le débit actuellement sélectionnés. Les alcanes gardent leur indice conventionnel 100 × n. Les pentes dI/dT sont illustratives (tendance qualitative : I augmente avec T pour les composés polaires sur phase apolaire).</p><label class="row" style="grid-template-columns:1fr 1.4fr"><span>Analyte à suivre</span><select id="riThermoAnalyte"></select></label><canvas id="riThermoChart" height="210" style="background:var(--scr);border-radius:8px;margin-top:8px" aria-label="Évolution calculée de l’indice de Kováts selon la température"></canvas><div id="riThermoSummary" class="lib-status" style="margin-top:8px">Sélectionnez un analyte pour afficher ses indices de Kováts simulés.</div><button id="riThermoRefresh" style="margin-top:8px">Recalculer avec les paramètres actuels</button></details></section>
+<section class="panel vw" data-views="tp1 chrom"><h2>Échantillon pédagogique (dans l’acétone)</h2><div id="cmp"></div></section>
+<section class="panel vw" data-views="tp1 chrom"><div class="btns"><button id="p1">Méthode standard</button><button id="p2">Rampe trop rapide</button><button id="p3">Injecteur froid</button><button id="p4">Mélange organique</button><button id="p5">Étalon alcanes</button><button id="p6">Injection splitless</button><button id="p7">Hétéroatomes &amp; isotopes</button><button id="p8">Défi de séparation</button></div>
+<div class="row" style="grid-template-columns:1fr 1fr"><span>Vitesse de simulation</span><select id="spd"><option value="20">×20</option><option value="60" selected>×60</option><option value="150">×150</option></select></div>
+<label class="chk adv"><input type="checkbox" id="fin" checked>Afficher les spectres à la fin de l’analyse</label><button class="go" id="go">Lancer l’analyse</button><p id="dirty" role="status" aria-live="polite"></p><button id="rst" type="button" style="width:100%;margin-top:6px">Tout réinitialiser</button></section>
+<section class="panel q-simple vw" data-views="tp1 eval" id="qcm"><h2>QCM de découverte</h2><div id="qb"></div><button id="qv" style="margin-top:8px">Corriger le QCM</button><div id="qr" style="font-size:14px;margin-top:8px"></div></section>
+<section class="panel q-complet vw" data-views="tp1 eval" id="tp"><h2>Fiche de TP (correction automatique)</h2><p style="font-size:13px;color:var(--mut);margin:0 0 4px">Réalisez les manipulations avec le simulateur, puis saisissez vos résultats.</p><div id="tpb"></div><button id="tpv" style="margin-top:8px">Corriger la fiche</button><div id="tpr" style="font-size:14px;margin-top:8px"></div></section>
+<section class="panel q-exam vw" data-views="tp1 eval" id="exm"><h2>Mode examen : défi de méthode</h2><p style="font-size:14px;margin:2px 0 6px">Réglez une méthode pour le mélange standard de sept composés. Les aides sont désactivées.</p><ul style="margin:0 0 8px 18px;padding:0;font-size:14px"><li>Tous les composés élués après le délai solvant</li><li>Rs ≥ <span id="exR"></span> entre pics voisins</li><li>Analyse de <span id="exT"></span> min au plus</li><li>Aucun pic saturé, tous les pics détectables</li><li>Injecteur ≥ 200 °C et T finale ≤ 325 °C</li></ul><button id="exb">Évaluer ma méthode</button><div id="exr" style="font-size:14px;margin-top:8px"></div></section>
+<section class="panel adv vw" data-views="quant" id="cal">
+      <h2>Courbe de calibration simulée</h2>
+      <p class="instrument-note">Les concentrations (u.a.), réponses, répétabilités et points générés sont artificiels. La pente et R² servent à apprendre la régression. Les LOD/LOQ ne sont pas estimées ici : il manque une série de blancs ou des niveaux proches des limites avec une stratégie de répétitions appropriée. Ne pas interpréter ces résultats comme une validation de méthode.</p>
+      <div class="row" style="grid-template-columns:1.6fr 1fr 0.8fr">
+        <label style="font-size:13px">Composé <select id="calC" style="width:100%"></select></label>
+        <label style="font-size:13px">Ion (m/z) <input id="calM" type="number" value="91" style="width:100%"></label>
+        <label style="font-size:13px">Points <input id="calN" type="number" value="5" min="3" max="8" style="width:100%"></label>
+      </div>
+      <div class="row" style="grid-template-columns:1fr 1fr"><label style="font-size:13px">Acquisition <select id="calA" style="width:100%"><option value="sim">SIM (ion choisi)</option><option value="scan">Scan (TIC, plage m/z)</option></select></label><label style="font-size:13px">Étalonnage <select id="calMethod" style="width:100%"><option value="ext">Externe (aire brute)</option><option value="is">Étalon interne (A / A_IS)</option></select></label></div>
+      <div class="row" style="grid-template-columns:1fr 1fr"><label style="font-size:13px">Étalon interne (IS) <select id="calIS" style="width:100%"></select></label><label class="chk" style="font-size:12px"><input type="checkbox" id="calJitter" checked>Imprécision seringue (±6 %)</label></div>
+      <div class="btns"><button id="calRun">Générer les points</button><button id="calClear">Effacer</button></div>
+      <canvas id="calc" height="220" style="background:var(--scr);border-radius:8px"></canvas>
+      <div id="calRes" style="font-size:14px;margin-top:6px"></div>
+    </section>
+<section class="panel vw" data-views="tp1 eval" id="bilp"><h2>Bilan à remettre</h2><textarea id="bil" readonly rows="6" style="width:100%;font:13px 'JetBrains Mono',monospace;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:6px" placeholder="Le bilan apparaît après une évaluation (QCM, fiche de TP ou examen)."></textarea><details style="margin-top:8px"><summary>Enseignant : vérifier un bilan</summary><textarea id="vtx" rows="5" style="width:100%"></textarea><button id="vbt" type="button">Vérifier</button> <span id="vrs"></span></details><details class="adv noexam" style="margin-top:8px" id="defiGen"><summary>Enseignant : partager un défi par URL</summary>
+<p class="instrument-note" style="margin:4px 0">Encode la configuration courante dans un lien partageable (<code>?defi=...</code>). Aucun serveur requis.</p>
+<label style="display:block;font-size:13px;margin:6px 0">Consigne / titre du défi
+  <input type="text" id="defiMsg" placeholder="Ex. Séparez naphtalène et dodécane en < 10 min" style="width:100%;margin-top:3px;font-family:inherit">
+</label>
+<label class="chk"><input type="checkbox" id="defiIncMethod" checked>Inclure méthode et échantillon actuels</label>
+<label class="chk"><input type="checkbox" id="defiIncFault">Inclure la panne active (masquée en défi diagnostic)</label>
+<label class="chk"><input type="checkbox" id="defiExam">Ouvrir en mode examen</label>
+<label style="display:block;font-size:13px;margin:6px 0">Vue initiale
+  <select id="defiView" style="width:100%;margin-top:3px">
+    <option value="all" selected>Tout afficher</option>
+    <option value="tp1">Vue TP1</option>
+    <option value="chrom">Chromatographie</option>
+    <option value="spec">Spectrométrie</option>
+    <option value="quant">Quantification</option>
+    <option value="diag">Diagnostic</option>
+    <option value="eval">Évaluation</option>
+  </select>
+</label>
+<div class="btns">
+  <button id="defiMake" type="button">Générer le lien</button>
+  <button id="defiCopy" type="button">Copier</button>
+</div>
+<input type="text" id="defiUrl" readonly placeholder="Le lien apparaîtra ici…" style="width:100%;font:12px 'JetBrains Mono',monospace;margin-top:4px">
+<p id="defiGenMsg" class="instrument-note" role="status" aria-live="polite"></p>
+</details><p style="font-size:12px;color:var(--mut);margin:4px 0 0">Copiez ce texte dans votre compte rendu.</p></section>
+<section class="panel adv noexam vw" data-views="eval" id="ex"></section>
+</div>
+<div>
+<section class="screen"><div class="top"><span>t = <b id="rt">0,00</b> min</span><span>Four = <b id="ro">—</b> °C</span><span>Pin ≈ <b id="rpin">—</b> bar</span><span><b id="signalLabel">TIC (Scan)</b> = <b id="rs">0</b></span></div>
+<canvas id="cv" height="300" tabindex="0" aria-label="Chromatogramme TIC en mode Scan"></canvas></section>
+<p id="acqHelp" class="instrument-note" style="margin:6px 0 0">Scan : le TIC représente la somme des ions dans la plage m/z acquise. Les EIC sont extraits après acquisition à partir de ces données.</p><section class="panel" style="margin-top:10px"><h2>Indicateurs de la colonne</h2><div id="metrics" class="metric-grid"><div class="metric"><span>Temps mort tM</span><b>—</b></div><div class="metric"><span>Vitesse linéaire ū</span><b>—</b></div><div class="metric"><span>Pics prévus</span><b>—</b></div><div class="metric"><span>Coélutions (Rs &lt; 1,5)</span><b>—</b></div></div></section>
+<div class="btns adv" style="align-items:center;margin-top:10px"><label for="eic" style="font-size:14px">Ion(s) extrait(s) (m/z) :</label><input id="eic" placeholder="ex. 57, 128" style="width:150px;padding:6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink)"><button id="eb">Afficher les EIC</button><button id="ec">Effacer</button><button id="expCsv">Exporter CSV</button></div><p id="eicHelp" class="instrument-note adv">En Scan : affichez des EIC extraits du spectre complet acquis. En SIM : seules les traces des ions présélectionnés sont disponibles ; un ion non surveillé ne peut pas être reconstruit. Une trace ionique distingue les contributions sans créer une séparation chromatographique si les composés coéluent.</p><p id="eicInsight" class="lib-status adv" style="margin-top:4px">Exemple : les traces m/z 57 (dodécane) et 128 (naphtalène) permettent de suivre séparément deux composés qui sortent presque ensemble (essayez le préréglage « Rampe trop rapide »).</p><div class="btns adv" style="align-items:center"><span style="font-size:14px">Zoom :</span><button id="z1">+</button><button id="z2">−</button><button id="zl">◀</button><button id="zr">▶</button><button id="z0">Tout afficher</button><label class="chk"><input type="checkbox" id="zy" checked>Ajuster l’axe vertical</label></div><p style="font-size:13px;color:var(--mut);margin:0">Faites glisser sur le chromatogramme pour zoomer sur une zone ; un simple clic affiche le spectre.</p><button id="zreset" style="display:none;font-size:12px;padding:4px 10px;margin-top:6px">↺ Vue complète</button><div class="pipe" id="pipe"></div><p id="cap" style="color:var(--mut)">Prêt. Lancez l’analyse pour suivre le trajet de l’échantillon.</p>
+<section class="panel adv vw" data-views="spec" style="margin-top:12px"><h2>Quadripôle : filtre de masse RF/DC &amp; diagramme de Mathieu</h2>
+<div class="quad-controls">
+<label>Tension RF (amplitude, V)<input type="number" id="rfV" min="20" max="800" step="5" value="150"></label>
+<label>Tension DC (V)<input type="number" id="dcV" min="0" max="250" step="0.5" value="22.5"></label>
+<label>Ion témoin m/z<input type="number" id="quadMz" min="20" max="500" step="1" value="92"></label>
+</div>
+<canvas id="qd" height="190" style="background:var(--scr);border-radius:8px"></canvas>
+<p id="qt" style="margin:6px 0 0;font-size:14px;color:var(--mut)"></p>
+<label class="chk" style="margin-top:8px"><input type="checkbox" id="quadApply">Appliquer le filtre quadripolaire idéal au spectre de masse affiché</label>
+<p class="instrument-note">Démonstration monochromatique simplifiée : le calcul de stabilité RF/DC peut masquer les ions instables dans le spectre sélectionné. Ce filtre est idéal, n'est pas couplé au chromatogramme et ne simule pas un balayage de masse complet. Désactivez-le pour l'identification spectrale.</p>
+<p class="instrument-note">Trajectoires RK4 calculées sur l’équation de Mathieu (r₀ = 5 mm, f = 1 MHz) avec zone de stabilité du 1er ordre (a, q) et droite de balayage a = 2(U/V)q.</p></section>
+<section class="panel adv vw" data-views="spec" id="gal" style="margin-top:12px;display:none"><h2>Spectres de masse des pics</h2><div id="gl" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px"></div></section>
+<section class="panel adv vw" data-views="spec" id="unk" style="margin-top:12px"><h2>Défi : spectre inconnu</h2><div class="btns"><button id="u0">Nouveau défi</button><button id="u1">Indice</button><button id="u2">Chercher en bibliothèque</button></div><canvas id="uc" height="170" style="background:var(--scr);border-radius:8px"></canvas><div class="btns"><select id="us" style="flex:2"></select><button id="uv">Valider</button></div><p id="ut" style="font-size:14px;margin:4px 0">Cliquez sur « Nouveau défi » pour obtenir un spectre EI à identifier.</p><div id="ul" style="font-size:14px"></div></section>
+<section class="panel adv noexam vw" data-views="spec" id="idPanel" style="margin-top:12px">
+<h2>Identification confirmatoire — bibliothèque EI / CI et indice de rétention</h2>
+<p class="lib-muted">Les spectres intégrés sont synthétiques. Les RI internes des candidats de démonstration ne sont pas utilisés pour le classement. Seules des références importées avec type d'indice, phase, source et conditions renseignés peuvent contribuer au score. Pour combiner spectre et RI, importez des références documentant le type d'indice (Kováts ou van den Dool–Kratz), la phase, les conditions et la source. Les modes EI, CI, ESI, APCI, APPI et MALDI sont distingués ; MS1/MS2 est suivi indépendamment. Un mode absent n’est jamais supposé.</p>
+<div class="lib-toolbar">
+<label class="file-label">Importer références (.msp / .mspec / .json) <input type="file" id="refFile" accept=".msp,.MSP,.mspec,.MSPEC,.txt,.json,.JSON"></label>
+<label class="file-label">Importer inconnu (.msp / .mspec / .json) <input type="file" id="unknownFile" accept=".msp,.MSP,.mspec,.MSPEC,.txt,.json,.JSON"></label>
+<button id="templateJson">Modèle JSON</button><button id="clearRefs">Vider références importées</button><button id="clearUnknown">Retirer l’inconnu importé</button>
+</div>
+<div class="lib-controls">
+  <label>Mode à appliquer aux références sans métadonnée explicite
+   <select id="refModeFallback"><option value="UNSPECIFIED" selected>Ne pas supposer (recommandé)</option><option value="EI">EI — ionisation électronique</option><option value="CI">CI — ionisation chimique</option><option value="ESI">ESI — électrospray</option><option value="APCI">APCI — pression atmosphérique chimique</option><option value="APPI">APPI — photoionisation</option><option value="MALDI">MALDI</option></select>
+  </label>
+  <label>Mode à appliquer à l’inconnu sans métadonnée explicite
+   <select id="unknownModeFallback"><option value="UNSPECIFIED" selected>Ne pas supposer (recommandé)</option><option value="EI">EI — ionisation électronique</option><option value="CI">CI — ionisation chimique</option><option value="ESI">ESI — électrospray</option><option value="APCI">APCI — pression atmosphérique chimique</option><option value="APPI">APPI — photoionisation</option><option value="MALDI">MALDI</option></select>
+  </label>
+ </div>
+ <div id="libImportStatus" class="lib-status">Bibliothèque de démonstration chargée. Aucune référence externe importée.</div>
+<div class="lib-controls">
+<label>Indice de rétention observé (importé / expérimental, optionnel)<input id="obsRI" type="number" min="300" max="3000" step="0.1" placeholder="Ex. 856,3"></label>
+<label>Type d’indice<select id="riKind"><option value="VDK_RAMP" selected>LRI (van den Dool–Kratz) — température programmée</option><option value="KOVATS_ISO">Kováts — conditions isothermes</option></select></label>
+<label>Phase stationnaire<select id="riPhase"><option value="DB-5">DB-5 / HP-5 — apolaire 5 % phényle</option><option value="DB-1">DB-1 / HP-1 — PDMS apolaire</option><option value="POLAR">Phase polaire</option><option value="ANY">Ne pas filtrer par phase</option></select></label>
+<label>Tolérance RI (±)<input id="riTol" type="number" min="1" max="150" step="1" value="20"></label>
+</div>
+<label class="chk"><input type="checkbox" id="useRI" checked>Combiner le score spectral et le RI lorsque les métadonnées de référence sont compatibles</label>
+<div class="lib-toolbar"><label>Inconnu importé <select id="unknownChoice" disabled><option>Aucun fichier inconnu</option></select></label><button id="idSearch" class="go" style="width:auto">Classer le spectre courant</button></div>
+<canvas id="unknownPreview" height="140" style="background:var(--scr);border-radius:7px;display:none"></canvas>
+<div id="idResults" class="lib-results"><p class="lib-muted">Sélectionnez un pic, chargez un spectre inconnu ou lancez un défi, puis classez les candidats.</p></div>
+<p class="lib-muted">Le classement est un outil d'aide à la décision, pas une probabilité d'identité.</p>
+</section>
+<div class="two">
+<section class="panel vw" data-views="tp1 chrom spec"><h2 id="sph">Spectre de masse (EI)</h2><canvas id="sp" height="220" style="background:var(--scr);border-radius:8px"></canvas><p id="sid" style="margin:6px 0 0;font-size:14px"></p><p id="frag" style="margin:6px 0 0;font-size:14px;color:var(--acc)">Cliquez sur une barre du spectre pour annoter l’ion.</p><button id="lb" style="margin-top:8px">Rechercher en bibliothèque</button><div id="lib"></div></section>
+<div class="left"><section class="panel noexam vw" data-views="tp1 chrom"><h2>Contrôle de la méthode</h2><div id="warn"></div></section>
+<section class="panel vw" data-views="tp1 chrom"><h2>Pics détectés et paramètres chromatographiques</h2><label class="chk adv"><input type="checkbox" id="int" checked>Surligner l’intégration sur le chromatogramme</label><div class="table-wrap"><table><thead><tr><th>Composé</th><th>tR (min)</th><th class="adv">k_app</th><th class="adv">α_app</th><th>Aire %</th><th>Rs</th><th class="adv" id="nHeader">N_app (prog.)</th><th class="adv" id="hHeader">HETP_app (mm)</th><th class="adv" id="riHeader">LRI simulé*</th></tr></thead><tbody id="tb"></tbody></table></div><p style="font-size:12px;color:var(--mut);margin:6px 0 0">k_app, α_app, N_app, HETP_app et LRI/Kováts simulés sont des grandeurs pédagogiques issues du modèle. ⊘ : pic élué pendant le délai solvant (listé ici mais non détecté sur le TIC).</p></section></div>
+</div>
+<section class="panel adv noexam vw" data-views="tp1 chrom" id="sepP" style="margin-top:12px"><h2>Défi de séparation : p-xylène / m-xylène</h2><p style="font-size:14px;margin:2px 0 6px">Objectif : obtenir <b>Rs ≥ 1,0</b> entre le p-xylène et le m-xylène, isomères de même masse aux spectres presque identiques. Cliquez sur « Défi de séparation » (préréglages), puis modifiez la méthode en ne changeant qu’un paramètre à la fois.</p><div id="sepSt" class="lib-status" role="status" aria-live="polite">Lancez le préréglage « Défi de séparation ».</div><details style="margin-top:6px"><summary>Indices</summary><ul style="margin:6px 0 0 18px;padding:0;font-size:14px"><li>Essayez des EIC (m/z 91 puis 106) : que montrent-ils pour les deux isomères ?</li><li>Quel paramètre agit sur la sélectivité α, et lesquels n’agissent que sur l’efficacité N ?</li><li>Comparez les deux phases stationnaires.</li></ul></details></section>
+<section class="panel adv noexam vw" data-views="tp1 chrom" id="jrnP" style="margin-top:12px"><h2>Journal des essais et superposition</h2><p class="instrument-note" style="margin:0 0 6px">« Ajouter l’essai » enregistre les réglages et les résultats de la dernière analyse (utile pour le compte rendu). « Figer » superpose son chromatogramme (3 au maximum) aux analyses suivantes.</p><div class="btns"><button id="jAdd" type="button">Ajouter l’essai au journal</button><button id="jFreeze" type="button">Figer l’essai (superposer)</button><button id="jUnfreeze" type="button">Effacer les superpositions</button></div><label class="chk"><input type="checkbox" id="jAuto">Ajouter automatiquement chaque analyse</label><div class="table-wrap"><table id="jT"><thead><tr><th>Essai</th><th>Phase</th><th>Colonne</th><th>Gaz · débit</th><th>Four</th><th>Injection</th><th>tM</th><th>Durée</th><th>Pics</th><th>Rs min (couple)</th><th>Sat.</th></tr></thead><tbody id="jB"></tbody></table></div><div class="btns"><button id="jCsv" type="button">Exporter le journal (CSV)</button><button id="jCopy" type="button">Copier le journal</button><button id="jClr" type="button">Effacer le journal</button></div><p id="jMsg" class="instrument-note" role="status" aria-live="polite"></p></section>
+</div>
+</main>
+<footer style="max-width:1280px;margin:0 auto;padding:0 20px 22px;color:var(--mut);font-size:12px">V6.4.0 Master — schéma SVG animé, profils gaussiens FWHM sur le contrôle PFTBA simulé, partage de défis par URL (?defi=...) ; outil pédagogique. Les spectres embarqués sont synthétiques. Import texte MSP/MSPEC/JSON ; liens NIST SRD 69. Les paramètres de rétention, de sélectivité DB-5/WAX, de pannes instrumentales et de largeur de pics restent pédagogiques : ne pas utiliser les valeurs simulées comme prédictions expérimentales certifiées.</footer>
+<script>
+const $=id=>document.getElementById(id);
+const C=[
+{id:'ben',n:'Benzène',tb:80,polarity:0.25,ri:{db5:[652, 0.06],wax:[945, -0.05]},ions:{78:100,77:20,52:18,51:15,50:14,39:8}},
+{id:'tol',n:'Toluène',tb:111,polarity:0.25,ri:{db5:[761.7, 0.08],wax:[1040, -0.05]},ions:{91:100,92:70,65:12,39:10,63:8,51:6}},
+{id:'eb',n:'Éthylbenzène',tb:136,polarity:0.24,ri:{db5:[856.3, 0.1],wax:[1122, 0.0]},ions:{91:100,106:30,65:10,51:8,77:8,92:6}},
+{id:'xyl',n:'o-Xylène',tb:144,polarity:0.26,ri:{db5:[893.2, 0.1],wax:[1187, 0.0]},ions:{91:100,106:60,105:40,77:15,51:10,79:10}},
+{id:'hex',n:'n-Hexane (C6)',tb:68.7,nC:6,ex:1,polarity:0,ions:{57:100,43:78,41:62,29:38,86:12}},
+{id:'hep',n:'n-Heptane (C7)',tb:98.4,nC:7,ex:1,polarity:0,ions:{43:100,57:82,71:48,41:45,100:10}},
+{id:'dod',n:'Dodécane',tb:216,nC:12,polarity:0,ions:{57:100,43:85,71:60,85:40,41:35,170:8}},
+{id:'nap',n:'Naphtalène',tb:218,polarity:0.38,ri:{db5:[1179, 0.14],wax:[1740, 0.0]},ions:{128:100,127:12,129:11,102:10,64:8,51:6}},
+{id:'bip',n:'Biphényle',tb:255,polarity:0.42,ri:{db5:[1385, 0.16],wax:[1930, 0.05]},ions:{154:100,153:30,152:20,76:15,77:6,115:6}},
+{id:'oct',n:'Octane',tb:126,ex:1,nC:8,polarity:0,ions:{43:100,57:85,41:50,71:40,85:15,114:5}},
+{id:'non',n:'Nonane',tb:151,ex:1,nC:9,polarity:0,ions:{43:100,57:85,71:45,41:55,85:20,128:5}},
+{id:'dec',n:'Décane',tb:174,ex:1,nC:10,polarity:0,ions:{43:100,57:90,71:55,41:50,85:30,142:5}},
+{id:'und',n:'Undécane',tb:196,ex:1,nC:11,polarity:0,ions:{43:100,57:90,71:60,41:45,85:35,156:4}},
+{id:'tri',n:'Tridécane',tb:235,ex:1,nC:13,polarity:0,ions:{57:100,43:90,71:70,85:50,41:40,184:4}},
+{id:'tet',n:'Tétradécane',tb:254,ex:1,nC:14,polarity:0,ions:{57:100,43:85,71:65,85:45,41:35,198:5}},
+{id:'clb',n:'Chlorobenzène',tb:131.7,polarity:0.35,extra:1,ri:{db5:[849, 0.12],wax:[1190, -0.05]},ions:{112:100,77:65,114:32,51:22,50:15,113:7}},
+{id:'brb',n:'Bromobenzène',tb:156.0,polarity:0.38,extra:1,ri:{db5:[962, 0.15],wax:[1310, -0.05]},ions:{77:100,156:75,158:73,51:35,50:22,78:8}},
+{id:'ebt',n:'Butanoate d’éthyle',tb:121.0,polarity:0.65,extra:1,ri:{db5:[800, 0.25],wax:[1040, -0.15]},ions:{71:100,43:65,88:55,60:22,29:35,116:5}},
+{id:'oct2',n:'Octan-2-one',tb:173.0,polarity:0.75,extra:1,ri:{db5:[991, 0.3],wax:[1288, -0.2]},ions:{43:100,58:82,71:28,85:16,128:12,41:25}},
+{id:'phe',n:'Phénol',tb:181.7,polarity:1.25,extra:1,ri:{db5:[982, 0.45],wax:[2015, -0.5]},ions:{94:100,66:32,65:24,39:20,40:10,95:7}},
+{id:'ani',n:'Aniline',tb:184.1,polarity:1.15,extra:1,ri:{db5:[1020, 0.4],wax:[1985, -0.45]},ions:{93:100,66:38,65:20,92:14,39:15,67:8}},
+{id:'pxy',n:'p-Xylène',tb:138,polarity:0.25,extra:1,ri:{db5:[864.0, 0.1],wax:[1137, 0.0]},ions:{91:100,106:60,105:24,77:11,79:9,51:8}},
+{id:'mxy',n:'m-Xylène',tb:139,polarity:0.25,extra:1,ri:{db5:[866.6, 0.1],wax:[1143, 0.0]},ions:{91:100,106:61,105:25,77:11,79:9,51:8}}];
+const MM={ben:78,tol:92,eb:106,xyl:106,dod:170,nap:128,bip:154,sol:58,hex:86,hep:100,oct:114,non:128,dec:142,und:156,tri:184,tet:198,clb:112,brb:156,ebt:116,oct2:128,phe:94,ani:93,pxy:106,mxy:106};
+const COL={L:30,d:0.25,f:0.25};
+const GAS={He:{mu:19.6e-6,optU:30,label:'Hélium'},H2:{mu:8.9e-6,optU:45,label:'Hydrogène'},N2:{mu:17.8e-6,optU:12,label:'Azote'}};
+const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
+function pressureModel(p,tempC=25){
+ const gas=GAS[p.gas]||GAS.He,tK=Math.max(200,tempC+273.15),mu=gas.mu*Math.pow(tK/298.15,0.68),L=p.L||30,d=(p.dc||0.25)*1e-3,r=d/2;
+ // Débit massique constant : le débit volumique à la température de colonne vaut Qstd·T/298,15 (dilatation du gaz).
+ const Qstd=(p.flow||1.2)*1e-6/60*(tK/298.15),Pstd=101325,Pout=Math.max(0.2,p.outletMbar||1)*100;
+ const pin2=Pout*Pout+(16*mu*L*Qstd*Pstd)/(Math.PI*Math.pow(r,4));
+ const Pin=Math.sqrt(pin2),Pmean=(2/3)*(Pin*Pin+Pin*Pout+Pout*Pout)/(Pin+Pout);
+ const Qmean=Qstd*Pstd/Pmean,area=Math.PI*r*r,u=Qmean/area,tM=(L/u)/60;
+ return{Pin,Pout,Pmean,tM,u,mu,gas};
+}
+// Vitesse linéaire moyenne selon la température du four (débit constant) ; mise en cache par pas de 0,5 °C.
+function velocityProfile(p){const cache=new Map();return T=>{const k=Math.round(T*2)/2;let u=cache.get(k);if(u===undefined){u=pressureModel(p,k).u;cache.set(k,u)}return u}}
+function injectionModel(p,pressure){
+ const pin=pressure?pressure.Pin:150000,T=(p.injT||250)+273.15,vol=p.injVol||1;
+ const n=(vol*1e-3*0.791)/58.08,vapour=n*8.314462618*T/pin*1e6;
+ // Splitless : la fraction transférée croît avec le temps puis plafonne (≈ 90 %). Un temps long n’ajoute que de l’élargissement (traîne de solvant, cf. sigmaExtra).
+ const transfer=p.injMode==='splitless'?0.90*(1-Math.exp(-(p.purgeTime||1)/0.25)):1/(1+(p.split||20));
+ return{vapour,fill:vapour/Math.max(0.1,p.linerVol||0.9),transfer,splitVent:p.injMode==='split'?p.flow*(p.split||20):0,totalVent:p.injMode==='split'?p.flow*(p.split||20)+3:3};
+}
+const spec=(c,p)=>p.ion=='CI'?(c.id=='sol'?{59:100}:(Number.isFinite(c.nC)?{[MM[c.id]-1]:100,...(p.ciPressure>=0.7?{[MM[c.id]+29]:8}:{})}:{[MM[c.id]+1]:100,...(p.ciPressure>=0.7?{[MM[c.id]+29]:12}:{}),...(p.ciPressure>=1.2?{[MM[c.id]+41]:4}:{})})):c.ions;
+const keep=(s,p)=>Object.fromEntries(Object.entries(s).filter(([z])=>p.acq=='sim'?p.sim.includes(+z):z>=p.lo&&z<=p.hi));
+const SOL={id:'sol',n:'Acétone (solvant)',ions:{43:100,58:82,15:35,29:24,42:15}};
+const S=[['injT','Température injecteur','°C',150,320,5,250],['split','Rapport de split','1:',1,100,1,20],['flow','Débit gaz vecteur','mL/min',0.5,4,0.1,1.2],['ti','Four : T initiale','°C',30,100,5,40],['h0','Palier initial','min',0,5,0.5,1],['ramp','Rampe','°C/min',2,50,1,15],['tf','Four : T finale','°C',100,330,5,280],['hf','Palier final','min',0,10,0.5,2],['sd','Délai solvant','min',0,6,0.1,2],['lo','m/z minimum','',10,200,5,40],['hi','m/z maximum','',100,500,10,300]];
+$('ctl').innerHTML=S.map(s=>`<label class="row"><span>${s[1]}</span><input type="number" id="${s[0]}" min="${s[3]}" max="${s[4]}" step="${s[5]}" value="${s[6]}"><small>${s[2]}</small></label>`).join('');
+$('cmp').innerHTML=C.map(c=>`<label class="chk"><input type="checkbox" id="c_${c.id}"${c.ph||c.ex||c.extra?'':' checked'}>${c.n}</label>`).join('');
+
+/* V6.4.0 : schéma SVG animé et cliquable du trajet GC-MS */
+(function buildPipeSvg(){
+ const nodes=[
+  {id:'s0',x:12,w:116,lbl:'Injecteur',sub:'Split/Splitless',target:'injectorPanel',view:'chrom',
+   ico:'<line class="ico" x1="70" y1="22" x2="70" y2="54"/><line class="ico" x1="63" y1="22" x2="77" y2="22"/><rect class="ico" x="59" y="34" width="22" height="22" rx="3"/><line class="ico" x1="46" y1="45" x2="59" y2="45"/><line class="ico" x1="81" y1="45" x2="94" y2="45"/><polyline class="ico" points="90,41 94,45 90,49"/>'},
+  {id:'s1',x:152,w:122,lbl:'Colonne + four',sub:'Capillaire T(t)',target:'cPhase',view:'chrom',
+   ico:'<rect class="ico" x="184" y="24" width="58" height="36" rx="4" stroke-dasharray="3 2"/><circle class="ico" cx="213" cy="42" r="13"/><circle class="ico" cx="213" cy="42" r="8"/><circle class="ico" cx="213" cy="42" r="3"/>'},
+  {id:'s2',x:298,w:112,lbl:'Interface',sub:'Ligne chauffée',target:'interfaceT',view:'chrom',
+   ico:'<rect class="ico" x="326" y="34" width="56" height="16" rx="3"/><line class="ico" x1="336" y1="24" x2="336" y2="31"/><line class="ico" x1="354" y1="24" x2="354" y2="31"/><line class="ico" x1="372" y1="24" x2="372" y2="31"/><line class="ico" x1="322" y1="42" x2="386" y2="42"/>'},
+  {id:'s3',x:434,w:118,lbl:'Source EI / CI',sub:'Ionisation e⁻',target:'sourcePanel',view:'spec',
+   ico:'<rect class="ico" x="467" y="26" width="52" height="32" rx="6"/><polyline class="ico" points="478,34 483,40 488,34 493,40 498,34"/><line class="ico" x1="473" y1="48" x2="513" y2="48" stroke-dasharray="2 2"/><circle class="ico-fill" cx="496" cy="48" r="2.5"/><circle class="ico-fill" cx="506" cy="48" r="2.5"/>'},
+  {id:'s4',x:576,w:118,lbl:'Quadripôle',sub:'Filtre RF / DC',target:'qd',view:'spec',
+   ico:'<line class="ico" x1="604" y1="28" x2="666" y2="28" stroke-width="3.2"/><line class="ico" x1="604" y1="56" x2="666" y2="56" stroke-width="3.2"/><line class="ico" x1="608" y1="36" x2="662" y2="36" stroke-width="1.6" stroke-dasharray="4 3"/><line class="ico" x1="608" y1="48" x2="662" y2="48" stroke-width="1.6" stroke-dasharray="4 3"/><path class="ico" d="M604,42 Q618,35 634,42 T666,42"/>'},
+  {id:'s5',x:718,w:110,lbl:'Détecteur',sub:'EM / Signal',target:'cv',view:'',
+   ico:'<path class="ico" d="M746,32 L784,26 L784,58 L746,52 Z"/><path class="sig-wave" d="M788,42 L794,42 L797,31 L801,51 L805,36 L808,42 L813,42"/>'}
+ ];
+ const links=[128,152,274,298,410,434,552,576,694,718];
+ let lines='';
+ for(let i=0;i<links.length;i+=2){
+  lines+=`<line class="flow-line" x1="${links[i]}" y1="60" x2="${links[i+1]}" y2="60"/>`;
+ }
+ const gs=nodes.map(n=>`<g class="st-svg" id="${n.id}" role="button" tabindex="0" aria-label="${n.lbl} — cliquer pour accéder aux réglages" data-target="${n.target}" data-view="${n.view}"><title>${n.lbl} (${n.sub}) — cliquer pour ouvrir</title><rect class="box" x="${n.x}" y="12" width="${n.w}" height="96" rx="10"/>${n.ico}<text class="lbl" x="${n.x+n.w/2}" y="82">${n.lbl}</text><text class="sub" x="${n.x+n.w/2}" y="98">${n.sub}</text></g>`).join('');
+ $('pipe').innerHTML=`<svg id="gcSvg" viewBox="0 0 840 120" role="group" aria-label="Schéma interactif du trajet GC-MS">${lines}${gs}</svg>`;
+ $('pipe').querySelectorAll('.st-svg').forEach(el=>{
+  const go=()=>{
+   const vw=el.dataset.view,tg=$(el.dataset.target);
+   if(vw&&document.body.dataset.mode==='complet'&&document.body.dataset.view!=='all'&&document.body.dataset.view!==vw&&document.body.dataset.view!=='tp1')setView(vw);
+   if(tg&&tg.offsetParent!==null)tg.scrollIntoView({behavior:'smooth',block:'center'});
+   else if(tg)tg.scrollIntoView({behavior:'smooth',block:'nearest'});
+  };
+  el.addEventListener('click',go);
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+ });
+})();
+
+const P=()=>{const p={};S.forEach(s=>p[s[0]]=+$(s[0]).value);C.forEach(c=>p[c.id]=$('c_'+c.id).checked);p.thermalMode=$('thermalMode').value;p.isoTemp=+$('isoTemp').value;p.isoTime=+$('isoTime').value;p.ion=$('ion').value;p.acq=$('acq').value;p.sim=$('sim').value.split(/[ ,;]+/).map(Number).filter(Boolean);p.L=+$('cL').value;p.dc=+$('cD').value;p.f=+$('cF').value;p.phase=$('cPhase')?$('cPhase').value:'db5';p.gas=$('gas').value;p.injMode=$('injMode').value;p.injVol=+$('injVol').value;p.linerVol=+$('linerVol').value;p.purgeTime=+$('purgeTime').value;p.interfaceT=+$('interfaceT').value;p.outletMbar=+$('outletMbar').value;p.sourceT=+$('sourceT').value;p.electronEnergy=+$('electronEnergy').value;p.emissionCurrent=+$('emissionCurrent').value;p.ciPressure=+$('ciPressure').value;p.rfV=+$('rfV').value;p.dcV=+$('dcV').value;p.quadMz=+$('quadMz').value;p.quadApply=$('quadApply').checked;p.dilution=+$('dilution').value;return p};
+const preset=o=>{Object.entries(o).forEach(([k,v])=>$(k).value=v);start()};
+$('p1').onclick=()=>{ preset({thermalMode:'programmed',isoTemp:150,isoTime:20,cPhase:'db5',cL:30,cD:'0.25',cF:'0.25',injT:250,split:20,flow:1.2,ti:40,h0:1,ramp:15,tf:280,hf:2,sd:2,lo:40,hi:300,ion:'EI',acq:'scan',sim:'91,92',gas:'He',injMode:'split',injVol:1,dilution:1,linerVol:0.9,purgeTime:1,interfaceT:280,outletMbar:1,sourceT:230,electronEnergy:70,emissionCurrent:100,ciPressure:0.5}); };
+$('p2').onclick=()=>{ $('thermalMode').value='programmed'; preset({injT:250,split:20,flow:1.2,ramp:45,tf:280,sd:2,lo:40,hi:300,ion:'EI',acq:'scan',gas:'He',injMode:'split'}); };
+$('p3').onclick=()=>{ $('thermalMode').value='programmed'; preset({injT:170,split:20,flow:1.2,ramp:15,tf:280,sd:2,lo:40,hi:300,ion:'EI',acq:'scan',gas:'He',injMode:'split'}); };
+const fr=x=>x-Math.floor(x);
+function phaseRatio(p){
+ const d=Math.max(0.05,p.dc||0.25),df=Math.max(0.01,p.f||0.25)/1000;
+ return Math.max(1e-5,Math.min(0.05,4*df/d));
+}
+const RETENTION_TREF_K=373.15;
+// Rétention V6.1 — calibrée sur les indices de rétention (IR) de la littérature.
+// Série homologue des n-alcanes : ln K(n,T) = a0 + a1·(n−10) + [H10 + h1·(n−10)]/R · (1/T − 1/373,15).
+// a1 et h1 reprennent les incréments classiques par CH₂ (K(n+1)/K(n) ≈ 1,9 à 100 °C ; ≈ 3,7 kJ/mol par CH₂).
+// Un analyte d’indice IR se place à n = IR/100 sur cette série (définition même de l’indice de Kováts) :
+// l’ordre d’élution, les LRI simulés et les valeurs de la bibliothèque sont donc cohérents par construction.
+// IR(T) = IR(100 °C) + pente·(T − 100) ; pentes illustratives. Valeurs non issues de NIST (sauf tol, eb, xyl, nap) : ordre de grandeur ±15.
+const RET={db5:{a0:5.75,a1:0.65,H10:47000,h1:3700},wax:{a0:5.13,a1:0.55,H10:45000,h1:3600}};
+function riAtTemp(c,tempC,ph){
+ if(Number.isFinite(c.nC))return 100*c.nC;
+ const r=c.ri&&c.ri[ph];
+ if(!r)return Math.max(500,1000+3.8*((Number(c.tb)||140)-174));
+ return r[0]+r[1]*(Math.max(60,Math.min(220,tempC))-100);
+}
+function partitionAtTemperature(c,tempC,p,phi){
+ const R=8.314462618,tK=Math.max(200,tempC+273.15),ph=p.phase==='wax'?'wax':'db5',s=RET[ph];
+ const dn=riAtTemp(c,tempC,ph)/100-10;
+ const dhMagnitude=Math.max(1000,s.H10+s.h1*dn),lnK100=s.a0+s.a1*dn;
+ const lnK=lnK100+dhMagnitude/R*(1/tK-1/RETENTION_TREF_K);
+ const K=Math.exp(Math.max(-20,Math.min(20,lnK)));
+ return{K,k:K*phi,tRefC:100,deltaH:-dhMagnitude,K100:Math.exp(lnK100),dhMagnitude};
+}
+function ovenTemperature(t,p){
+ if(p.thermalMode==='isothermal')return p.isoTemp;
+ if(t<=p.h0)return p.ti;
+ return Math.min(p.tf,p.ti+(t-p.h0)*p.ramp);
+}
+function applyThermalModeUi(){
+ const iso=$('thermalMode').value==='isothermal';
+ $('isoTimeRow').style.display=iso?'grid':'none';
+ $('isoTempRow').style.display=iso?'grid':'none';
+ ['ti','h0','ramp','tf','hf'].forEach(id=>{const el=$(id);if(el&&el.closest('label'))el.closest('label').style.display=iso?'none':'';});
+ $('thermalNote').textContent=iso
+  ? 'Mode isotherme : la colonne reste à température constante. Le calcul de l’indice utilise la formule logarithmique de Kováts appliquée aux temps de rétention ajustés (tR − tM).'
+  : 'Mode programmé : la température suit Ti, le palier initial, la rampe et Tf. Le calcul de l’indice utilise l’interpolation linéaire de van den Dool–Kratz (LRI).';
+ $('nHeader').textContent=iso?'N_app (iso.)':'N_app (prog.)';
+ $('hHeader').textContent=iso?'HETP_app (iso.)':'HETP_app (prog.)';
+ $('riHeader').textContent=iso?'Kováts simulé*':'LRI simulé*';
+ const status=$('thermalModeStatus');
+ if(status){
+  status.textContent=iso
+   ? `MODE ACTIF : ISOTHERME — ${$('isoTemp').value} °C pendant ${$('isoTime').value} min — indice calculé par Kováts.`
+   : `MODE ACTIF : PROGRAMMÉ — Ti ${$('ti').value} °C, rampe ${$('ramp').value} °C/min, Tf ${$('tf').value} °C — indice calculé par LRI.`;
+ }
+ if($('riKind'))$('riKind').value=iso?'KOVATS_ISO':'VDK_RAMP';
+}
+function plateHeightMm(c,p,uCm,k,tempC){
+ const gas=GAS[p.gas]||GAS.He,uOpt=gas.optU||30;
+ const vRatio=Math.max(0.15,uCm/uOpt),dRatio=(p.dc||0.25)/0.25,filmRatio=(p.f||0.25)/0.25;
+ const tempRel=Math.pow(Math.max(200,tempC+273.15)/313.15,1.5);
+ // Golay : le terme B (diffusion longitudinale) ne dépend pas du diamètre ; seul C_m ∝ d². Donc H_min ∝ d et u_opt ∝ 1/d.
+ const Bterm=0.15*tempRel/vRatio;
+ const Cmobile=0.15*dRatio*dRatio*vRatio*(1+0.25*k/(1+k))/tempRel;
+ const Cstationary=0.04*filmRatio*filmRatio*k/(1+k);
+ return Math.max(0.05,Bterm+Cmobile+Cstationary);
+}
+function simulateRetention(c,p,pressure,phi,tEnd){
+ const columnLength=p.L,uAt=pressure.uAt||(()=>pressure.u);
+ const dt=0.01;let distance=0,t=0,lastK=NaN,lastTemp=p.ti,hDistance=0;
+ while(t<tEnd&&distance<columnLength){
+  const temp=ovenTemperature(t,p),thermo=partitionAtTemperature(c,temp,p,phi),uNow=uAt(temp),uCm=uNow*100;
+  lastK=thermo.k;lastTemp=temp;
+  const hLocal=plateHeightMm(c,p,uCm,thermo.k,temp);
+  const migrationVelocity=uNow*60/(1+thermo.k),stepDistance=migrationVelocity*dt;
+  const remaining=columnLength-distance,travelled=Math.min(stepDistance,remaining);
+  hDistance+=hLocal*travelled;
+  if(distance+stepDistance>=columnLength){
+   const fraction=remaining/Math.max(stepDistance,1e-12),rt=t+fraction*dt;
+   return{rt,out:false,kAtElution:lastK,tempAtElution:lastTemp,tRefC:thermo.tRefC,deltaH:thermo.deltaH,H_eff:hDistance/columnLength};
+  }
+  distance+=stepDistance;t+=dt;
+ }
+ return{rt:tEnd+0.01,out:true,kAtElution:lastK,tempAtElution:lastTemp,H_eff:distance>0?hDistance/distance:NaN};
+}
+
+let HIDDEN_FAULT=null,FAULT_OVERRIDE=null;
+function currentFault(){return FAULT_OVERRIDE||HIDDEN_FAULT||($('faultMode')?$('faultMode').value:'none')}
+function faultBaseline(m,t){
+ const f=currentFault(),T=oven(m,t);
+ if(f==='air_leak')return 18;
+ if(f==='column_bleed')return T>210?Math.exp((T-210)/28)*1.8:0.5;
+ return 0;
+}
+function faultBackgroundIons(m,t){
+ const f=currentFault(),T=oven(m,t);
+ if(f==='air_leak')return{28:100,32:27,18:32,44:9};
+ if(f==='column_bleed'&&T>210){const k=Math.min(1,(T-210)/70);return{207:100*k,281:45*k,73:35*k,355:14*k}}
+ return null;
+}
+
+const DET_CAP=1500;
+function model(p){
+ const pressure=pressureModel(p,ovenTemperature(0,p)),inj=injectionModel(p,pressure),phi=phaseRatio(p),beta=1/phi;pressure.uAt=velocityProfile(p);
+ const t0=pressure.tM,up=p.thermalMode==='isothermal'?p.isoTime:Math.max(0,(p.tf-p.ti)/p.ramp),tEnd=p.thermalMode==='isothermal'?Math.max(5,p.isoTime):p.h0+up+p.hf;
+ const f=currentFault(),tk=(p.injT<200?2.4:1)*(f==='dirty_liner'?2.5:1);
+ const vacuumFactor=p.flow>2.5?Math.exp(-0.45*(p.flow-2.5)):1;
+ const pk=C.filter(c=>p[c.id]).map(c=>{
+  const ret=simulateRetention(c,p,pressure,phi,tEnd),sp=spec(c,p),tot=sum(sp),inr=sum(keep(sp,p))*(p.acq==='sim'?4:1);
+  const raw=30*(inj.transfer/(1/21))*p.injVol/Math.max(1,p.dilution||1),sourceFactor=Math.max(0.2,Math.min(1.5,p.emissionCurrent/100));
+  const nColumn=Number.isFinite(ret.H_eff)&&ret.H_eff>0?(p.L*1000/ret.H_eff):0;
+  const sigmaColumn=nColumn>0?ret.rt/Math.sqrt(nColumn):0.05;
+  const sigmaExtra=0.006+(p.injMode==='splitless'?0.010+0.006*Math.max(0,(p.purgeTime||1)-1):0)+(p.injVol>1.5?0.003*(p.injVol-1.5):0);
+  const sigma=Math.sqrt(sigmaColumn*sigmaColumn+sigmaExtra*sigmaExtra);
+  let hRaw=raw*inr/Math.max(1,tot)*sourceFactor*vacuumFactor/(Math.max(0.01,sigma)*(1+tk));
+  if(f==='weak_filament')hRaw*=0.25;
+  if(f==='dirty_liner'&&(c.polarity||0)>0.3)hRaw*=0.7;
+  return{c,rt:ret.rt,Te:ret.tRefC??(0.55*c.tb+5),kAtElution:ret.kAtElution,H_eff:ret.H_eff,N_column:nColumn,s:sigma,h:hRaw,sat:raw>140||hRaw>DET_CAP,out:ret.out};
+ });
+ if(f==='dirty_liner'){const grt=t0+2.8;pk.push({c:{id:'ghost',n:'Contaminant liner (phtalate)',ions:{149:100,167:32,279:14,57:25}},rt:grt,s:0.08,h:95,sat:false,out:grt>tEnd})}
+ pk.push({c:SOL,rt:t0+0.15,s:0.05,h:400*sum(keep(spec(SOL,p),p))/sum(spec(SOL,p)),solv:true});
+ return{t0,tEnd,pk,tk,p,pressure,inj,phaseRatio:phi,beta};
+}
+const g=(k,t,tk)=>k.h*Math.exp(-0.5*(((t-k.rt)/(k.s*(t<k.rt?1:tk)))**2));
+function contrib(m,t){return m.pk.map(k=>t<m.p.sd||k.out?0:g(k,t,m.tk))}
+function acquisitionTraceLabel(p){return p.acq==='sim'?`Signal SIM (m/z ${p.sim.join(', ')||'aucun ion'})`:'TIC (Scan)'}
+const tic=(m,t,i)=>{if(t<m.p.sd)return 0;const s=contrib(m,t).reduce((a,b)=>a+b,0)+2+faultBaseline(m,t)+1.2*(fr(Math.sin(i*12.9898)*43758.5453)-.5);return Math.min(DET_CAP,s)};
+const oven=(m,t)=>ovenTemperature(t,m.p);
+let run=null,raf=0,QI={},SM=0,SG=null,SZ=null,EIC=[],LR=[],LS=0,LU={},ZV=[0,0];
+function start(){cancelAnimationFrame(raf);$('gal').style.display='none';ZV=[0,0];applyThermalModeUi();const p=P(),m=model(p);run={m,t:0,t0:performance.now(),sel:null,done:false};clearDirty();checks(p,m);updateEicInsight(m);renderMetrics(m);onRun();loop()}
+function loop(){const sp=+$('spd').value;run.t=Math.min(run.m.tEnd,(performance.now()-run.t0)/1000*sp/60);run.done=run.t>=run.m.tEnd;draw();if(!run.done)raf=requestAnimationFrame(loop);else if(!run.shown){run.shown=1;gallery()}}
+function checks(p,mm=null){
+ const w=[];vdDraw();
+ const pm=pressureModel(p,ovenTemperature(0,p)),im=injectionModel(p,pm),tM=pm.tM,u=pm.u*100,uOpt=(GAS[p.gas]||GAS.He).optU*0.25/Math.max(0.05,p.dc||0.25);
+ $('col').textContent='Phase : '+(p.phase==='wax'?'WAX (polaire)':'5 % phényle (apolaire)')+' · Gaz : '+(GAS[p.gas]||GAS.He).label+' · ū ≈ '+u.toFixed(1).replace('.',',')+' cm/s · tM ≈ '+tM.toFixed(2).replace('.',',')+' min · Pin ≈ '+(pm.Pin/1e5).toFixed(2).replace('.',',')+' bar · β ≈ '+(1/phaseRatio(p)).toFixed(0);
+ renderInstrumentMetrics(p,pm,im);
+ const widthFactor=0.5*(u/uOpt+uOpt/Math.max(0.1,u)),tfVal=p.thermalMode==='isothermal'?p.isoTemp:p.tf,tMaxCol=p.phase==='wax'?260:325;
+ if(p.L!=30||p.dc!=0.25||p.f!=0.25)w.push('ℹ Géométrie modifiée : la longueur agit sur l’efficacité N ; le diamètre interne et le film modifient β et k.');
+ if(p.phase==='wax')w.push('ℹ Phase polaire WAX sélectionnée : les analytes polaires et aromatiques sont fortement retenus (inversions d’élution par rapport aux alcanes).');
+ if(pm.Pin/1e5>5)w.push('ℹ Pression d’entrée élevée (> 5 bar abs.).');
+ if(pm.Pin/1e5<0.8)w.push('ℹ Pression d’entrée estimée faible.');
+ if(p.flow>2.5)w.push('⚠ Débit élevé (> 2,5 mL/min) : la charge gazeuse dégrade le vide MS et réduit la sensibilité.');
+ if(p.injMode==='splitless'&&p.injVol>=1)w.push('ℹ En splitless, une fraction élevée atteint la colonne.');
+ if(widthFactor>1.15)w.push('ℹ Vitesse linéaire éloignée de l’optimum pour '+(GAS[p.gas]||GAS.He).label+' (≈ '+uOpt.toFixed(0)+' cm/s).');
+ if(p.thermalMode==='isothermal')w.push('ℹ Mode isotherme : l’indice affiché est le Kováts logarithmique.');
+ if(p.thermalMode==='isothermal'&&p.isoTime<10)w.push('ℹ Durée isotherme courte.');
+ if(p.acq=='sim'&&!p.sim.length)w.push('SIM : saisissez au moins un ion.');
+ if(p.acq=='sim')w.push('ℹ SIM : chromatogramme limité à la somme des ions sélectionnés ; spectres incomplets.');
+ if(p.ion=='CI')w.push('ℹ CI méthane : [M+H]⁺ domine (alcanes : [M−H]⁺ par abstraction d’hydrure).');
+ if(p.injT<200)w.push('Injecteur à température basse : traînée et discrimination des lourds.');
+ if(im.fill>0.7)w.push('⚠ Expansion solvant : '+Math.round(im.fill*100)+' % du volume du liner (risque de reflux).');
+ if(p.injMode==='splitless'&&p.purgeTime<0.3)w.push('Splitless : temps de purge très court.');
+ if(p.injMode==='splitless'&&p.purgeTime>2)w.push('ℹ Temps splitless long : la quantité transférée plafonne, mais les pics s’élargissent (traîne de solvant).');
+ if(p.injMode==='splitless'&&p.ti>80)w.push('Splitless : température initiale élevée, focalisation réduite.');
+ if(p.interfaceT<tfVal)w.push('Interface plus froide que Tf : risque de condensation.');
+ if(p.interfaceT>320)w.push('Température d’interface élevée.');
+ if(p.sourceT<150||p.sourceT>300)w.push('Température de source hors plage 150–300 °C.');
+ if(p.ion==='EI'&&p.electronEnergy!==70)w.push('Énergie EI ≠ 70 eV : spectres bibliothèque restent prédéfinis à 70 eV.');
+ if(p.emissionCurrent<30||p.emissionCurrent>200)w.push('Courant d’émission hors plage 30–200 µA.');
+ if(p.ion==='CI'&&(p.ciPressure<0.2||p.ciPressure>1.5))w.push('Pression CI hors plage 0,2–1,5 mbar.');
+ if(p.injMode==='split'&&p.split<3)w.push('Split faible : risque de surcharge.');
+ if(p.injMode==='split'&&p.split>60)w.push('Split élevé : sensibilité réduite.');
+ if(p.ramp>30)w.push('Rampe rapide : résolution réduite.');
+ if(tfVal>tMaxCol)w.push(`Température finale > ${tMaxCol} °C : saignement de la phase ${p.phase==='wax'?'WAX':'apolaire'}.`);
+ if(p.sd<1.2)w.push('Délai solvant court : le solvant risque de saturer le filament.');
+ if(p.lo>40)w.push('m/z minimum élevé : certains fragments légers exclus.');
+ if(p.hi<p.lo+40)w.push('Plage de masse étroite.');
+ const tooHeavy=C.filter(c=>p[c.id]&&MM[c.id]&&MM[c.id]>p.hi);
+ if(tooHeavy.length)w.push('Plage m/z supérieure insuffisante pour : '+tooHeavy.map(c=>c.n).join(', ')+'.');
+ if(!mm)mm=model(p);if(mm.pk.some(k=>!k.solv&&!k.out&&k.sat))w.push('Détecteur saturé : '+mm.pk.filter(k=>!k.solv&&!k.out&&k.sat).length+' pic(s) écrêté(s). Augmentez le split, réduisez le volume ou diluez.');
+ const nonEl=mm.pk.filter(k=>!k.solv&&k.out);if(nonEl.length)w.push('Composé(s) non élué(s) avant la fin de l’analyse : '+nonEl.map(k=>k.c.n).join(', ')+'. Ils sont absents du tableau : allongez la durée isotherme ou le programme (température ou palier final).');
+ const hidK=mm.pk.filter(k=>!k.solv&&!k.out&&k.h>3&&k.rt<p.sd);if(hidK.length)w.push('Composé(s) élué(s) pendant le délai solvant, donc non détectés sur le TIC : '+hidK.map(k=>k.c.n).join(', ')+'. Réduisez le délai solvant ou modifiez la méthode.');
+ if(p.dilution>1)w.push('ℹ Dilution ×'+p.dilution+'.');
+ const ww=document.body.dataset.mode=='simple'?w.filter(x=>x[0]!='ℹ'):w;$('warn').innerHTML=ww.length?ww.map(x=>`<p>${x[0]=='ℹ'||x[0]=='⚠'?'':'⚠ '}${x}</p>`).join(''):'<p class="ok">Aucun avertissement dans les limites simplifiées du modèle.</p>';
+}
+
+function fit(c){const r=devicePixelRatio||1,w=c.clientWidth,h=+(c.dataset.h||(c.dataset.h=c.getAttribute('height')));c.style.height=h+'px';c.width=w*r;c.height=h*r;const x=c.getContext('2d');x.scale(r,r);return[x,w,h]}
+function draw(){$('zreset').style.display=ZV[1]?'':'none';
+ const{m,t}=run,[x,W,H]=fit($('cv')),L=48,B=26,T=10,R=8,pw=W-L-R,ph=H-T-B,YM=150;
+ const V1=Math.min(ZV[1]||tAxisMax(),tAxisMax()),V0=ZV[0]<V1-0.05?ZV[0]:0,X=v=>L+(v-V0)/(V1-V0)*pw;let YM2=YM;if($('zy').checked){let mx=20;for(let v=V0;v<=Math.min(V1,t);v+=0.02)mx=Math.max(mx,tic(m,v,Math.round(v*100)));FZ.forEach(f=>{for(let i=Math.max(0,Math.floor(V0/0.01));i<f.arr.length&&i*0.01<=V1;i+=2)mx=Math.max(mx,f.arr[i])});YM2=mx*1.15}const Y=v=>T+ph-Math.min(v,YM2)/YM2*ph;
+ x.font='12px "JetBrains Mono",monospace';x.fillStyle='#93a5a8';x.strokeStyle='#2b3b40';x.lineWidth=1;
+ const sp0=V1-V0,st=sp0>25?5:sp0>12?2:sp0>6?1:sp0>3?0.5:sp0>1.5?0.25:0.1;
+ for(let v=Math.ceil(V0/st)*st;v<=V1+1e-9;v+=st){x.beginPath();x.moveTo(X(v),T);x.lineTo(X(v),T+ph);x.stroke();x.fillText(+v.toFixed(2),X(v)-8,H-8)}
+ x.fillText('min',W-30,H-8);x.save();x.translate(12,T+ph/2+40);x.rotate(-Math.PI/2);x.fillText('Abondance relative ('+(m.p.acq==='sim'?'SIM':'TIC')+')',0,0);x.restore();
+ x.beginPath();x.moveTo(L,T);x.lineTo(L,T+ph);x.lineTo(L+pw,T+ph);x.stroke();
+ x.save();x.beginPath();x.rect(L,T-2,pw,ph+4);x.clip();x.setLineDash([4,4]);x.strokeStyle='#5b6b70';x.beginPath();
+ const tMinPlot=m.p.thermalMode==='isothermal'?30:m.p.ti,tMaxPlot=m.p.thermalMode==='isothermal'?Math.max(330,m.p.isoTemp+20):Math.max(m.p.ti+1,m.p.tf);
+ for(let v=0;v<=t;v+=0.05){const o=oven(m,v),yy=T+ph-(o-tMinPlot)/(tMaxPlot-tMinPlot)*ph*0.9-ph*0.04;v?x.lineTo(X(v),yy):x.moveTo(X(v),yy)}x.stroke();x.setLineDash([]);
+ FZ.forEach(f=>{x.save();x.strokeStyle=f.color;x.globalAlpha=.8;x.lineWidth=1.2;x.beginPath();let on=false;for(let i=Math.max(0,Math.floor(V0/0.01));i<f.arr.length&&i*0.01<=V1;i++){const xx=X(i*0.01),yy=Y(f.arr[i]);on?x.lineTo(xx,yy):(x.moveTo(xx,yy),on=true)}x.stroke();x.restore()});
+ x.strokeStyle='#f2a93b';x.lineWidth=1.6;x.beginPath();let last=0;
+ for(let i=0,v=0;v<=t;i++,v=i*0.01){last=tic(m,v,i);i?x.lineTo(X(v),Y(last)):x.moveTo(X(v),Y(last))}x.stroke();
+ x.fillStyle='#f2a93b';x.font='12px "Source Sans 3",sans-serif';
+ if($('int').checked)intDraw(x,m,t,X,Y);eicDraw(x,m,t,X,Y);{const labs=m.pk.filter(k=>!k.out&&k.rt<=t&&k.rt>=m.p.sd&&k.h>3&&k.rt>=V0&&k.rt<=V1).sort((a,b)=>a.rt-b.rt),placed=[];labs.forEach(k=>{const txt=k.c.n.split(' ')[0]+' '+k.rt.toFixed(2),wd=x.measureText(txt).width,lx=Math.min(X(k.rt)-18,W-wd-8);let yy=Math.max(T+10,Y(Math.min(k.h,DET_CAP))-6),n=0;while(n++<12&&yy>T+10&&placed.some(q=>lx<q.x+q.w+4&&q.x<lx+wd+4&&Math.abs(q.y-yy)<13))yy-=13;yy=Math.max(T+10,yy);placed.push({x:lx,y:yy,w:wd});x.fillText(txt,lx,yy)})}
+ if(run.sel!=null){x.strokeStyle='#e3eae7';x.beginPath();x.moveTo(X(run.sel),T);x.lineTo(X(run.sel),T+ph);x.stroke()}x.restore();
+ if(FZ.length){x.font='12px "Source Sans 3",sans-serif';const leg=[...FZ.map(f=>[f.color,f.label]),['#f2a93b','Essai en cours']];leg.forEach((l,i)=>{x.fillStyle=l[0];const tx='━ '+l[1],wd=x.measureText(tx).width;x.fillText(tx,W-wd-10,T+12+i*14)})}
+ const curT=oven(m,t),curP=pressureModel(m.p,curT).Pin/1e5;
+ $('rt').textContent=t.toFixed(2).replace('.',',');$('ro').textContent=Math.round(curT);$('rpin').textContent=curP.toFixed(2).replace('.',',');$('rs').textContent=Math.round(last);$('signalLabel').textContent=acquisitionTraceLabel(m.p);$('cv').setAttribute('aria-label',m.p.acq==='sim'?'Chromatogramme SIM : somme des ions surveillés':'Chromatogramme TIC : somme des ions acquis en Scan');$('acqHelp').textContent=m.p.acq==='sim'?'SIM : la trace représente la somme des ions présélectionnés ('+m.p.sim.join(', ')+'). Les ions non surveillés ne sont pas acquis ; la trace n’est pas un TIC Scan.':'Scan : le TIC représente la somme des ions acquis dans la plage m/z définie. Les EIC sont extraits après acquisition à partir des données Scan.';
+ stages(m,t,last);spectrum();table(m,t)}
+const CAP=['Injection : l’échantillon est vaporisé dans l’injecteur chaud, puis divisé selon le rapport de split.','Colonne : les composés migrent selon leur volatilité et leur affinité avec la phase stationnaire.','Un composé sort de la colonne : interface chauffée, ionisation EI à 70 eV, tri des ions par m/z dans le quadripôle, puis détection.','Délai solvant : le détecteur est éteint pour protéger le filament du gros pic de solvant.','Analyse terminée. Cliquez sur le chromatogramme pour lire le spectre d’un pic ou sur la ligne de base pour contrôler le bruit de fond.'];
+function stages(m,t,sig){let on=[],c=1;
+ if(t<0.12){on=[0];c=0}else if(run.done){c=4}else if(t<m.p.sd){on=[1];c=3}else if(sig>8){on=[1,2,3,4,5];c=2}else{on=[1];c=1}
+ $('pipe').classList.toggle('running',!run.done);
+ for(let i=0;i<6;i++)$('s'+i).classList.toggle('on',on.includes(i));
+ $('cap').textContent=CAP[c].replace('ionisation EI à 70 eV',m.p.ion=='CI'?'ionisation chimique (le méthane ionisé transfère un proton à la molécule)':'ionisation EI à 70 eV')}
+function spectrum(){QI={};SM=0;SG=null;$('sph').textContent='Spectre de masse ('+run.m.p.ion+(run.m.p.acq=='sim'?', SIM — ions surveillés uniquement':'')+')';const[x,W,H]=fit($('sp')),m=run.m,ts=run.sel!=null?run.sel:(run.done?null:run.t);
+ x.fillStyle='#c9d6d3';x.font='13px "Source Sans 3",sans-serif';
+ if(ts==null){x.fillText('Cliquez sur le chromatogramme pour choisir un temps.',12,24);$('sid').textContent='';return}
+ if(ts<m.p.sd){x.fillText('Détecteur éteint (délai solvant).',12,24);$('sid').textContent='';return}
+ const ct=contrib(m,ts),tot=ct.reduce((a,b)=>a+b,0),bgIons=faultBackgroundIons(m,ts);
+ if(tot<6&&!bgIons){x.fillText('Ligne de base : aucun composé à ce temps.',12,24);$('sid').textContent='';return}
+ const ion={};m.pk.forEach((k,i)=>{if(ct[i]>0)Object.entries(keep(spec(k.c,m.p),m.p)).forEach(([z,v])=>{ion[z]=(ion[z]||0)+v*ct[i]/100})});
+ if(bgIons&&m.p.acq==='scan'){Object.entries(bgIons).forEach(([z,v])=>{if(+z>=m.p.lo&&+z<=m.p.hi)ion[z]=(ion[z]||0)+v*0.6})}
+ QI=ion;
+ if(m.p.quadApply){const filteredIon=applyQuadrupoleToIons(ion,m.p);Object.keys(ion).forEach(z=>delete ion[z]);Object.assign(ion,filteredIon)}
+ const zs=Object.keys(ion).map(Number);if(!zs.length){x.fillText(m.p.quadApply?'Aucun ion transmis : ajustez RF/DC ou désactivez le filtre.':'Aucun ion dans la plage de masse.',12,24);$('sid').textContent=m.p.quadApply?'Filtre quadripolaire idéal : aucun ion stable pour ces réglages.':'';QI={};return}
+ const mx=Math.max(...zs.map(z=>ion[z]));
+ const a=Math.max(10,Math.min(...zs)-10),b=Math.max(...zs)+10,L=34,B=22,T=16,pw=W-L-8,ph=H-T-B;
+ x.strokeStyle='#2b3b40';x.beginPath();x.moveTo(L,T+ph);x.lineTo(L+pw,T+ph);x.stroke();
+ const X=z=>L+(z-a)/(b-a)*pw;SG={a,b,L,pw};x.fillStyle='#93a5a8';x.font='11px "JetBrains Mono",monospace';
+ for(let z=Math.ceil(a/10)*10;z<=b;z+=b-a>120?20:10)x.fillText(z,X(z)-8,H-6);
+ x.strokeStyle='#f2a93b';x.lineWidth=2;x.fillStyle='#f2a93b';
+ zs.forEach(z=>{const hh=ion[z]/mx*ph;x.strokeStyle=x.fillStyle=z==SZ?'#fff':'#f2a93b';x.beginPath();x.moveTo(X(z),T+ph);x.lineTo(X(z),T+ph-hh);x.stroke();if(ion[z]/mx>.18)x.fillText(z,X(z)-9,T+ph-hh-3)});
+ if(tot<6){SM=0;$('sid').textContent=`Bruit de fond détecté (${currentFault()==='air_leak'?'ions air/eau 18, 28, 32, 44':'saignement siloxanes 207, 281'})`;return}
+ let bi=0;ct.forEach((v,i)=>{if(v>ct[bi])bi=i});SM=MM[m.pk[bi].c.id]||0;const pur=Math.round(ct[bi]/tot*100);
+ $('sid').textContent=`Meilleure correspondance : ${m.pk[bi].c.n} · pureté du signal ${pur} %${pur<85?' (coélution : spectre mixte)':''}`+(m.p.acq==='sim'?' · spectre SIM incomplet':'')+(m.p.quadApply?' · ions filtrés selon stabilité RF/DC (modèle idéal)':'')}
+function table(m,t){return table2(m,t)}
+let dg=null;const cvx=px=>{const r=$('cv').getBoundingClientRect(),V1=Math.min(ZV[1]||tAxisMax(),tAxisMax()),V0=ZV[0]<V1-0.05?ZV[0]:0;return V0+(px-r.left-48)/(r.width-56)*(V1-V0)};
+$('cv').addEventListener('pointerdown',e=>{if(run){dg={x:e.clientX,v:cvx(e.clientX)};$('cv').setPointerCapture(e.pointerId)}});
+$('cv').addEventListener('pointerup',e=>{if(!run||!dg)return;const d=Math.abs(e.clientX-dg.x),a=dg.v,b=cvx(e.clientX);dg=null;
+ if(d>8){const n0=Math.max(0,Math.min(a,b)),n1=Math.min(tAxisMax(),Math.max(a,b));if(n1-n0>0.2){ZV=[n0,n1];draw()}}
+ else if(a>=0&&a<=run.t){run.sel=a;draw()}});
+function zoom(f){if(!run)return;const T=tAxisMax(),a=ZV[0],b=ZV[1]||T,c=run.sel!=null&&f<1?run.sel:(a+b)/2,w=Math.max(0.3,(b-a)*f);if(w>=T-0.01){ZV=[0,0]}else{const n0=Math.min(Math.max(0,c-w/2),T-w);ZV=[n0,n0+w]}draw()}
+function pan(d){if(!run||!ZV[1])return;const w=ZV[1]-ZV[0],a=Math.min(Math.max(0,ZV[0]+d*w),tAxisMax()-w);ZV=[a,a+w];draw()}
+$('z1').onclick=()=>zoom(.5);$('z2').onclick=()=>zoom(2);$('z0').onclick=()=>{ZV=[0,0];if(run)draw()};$('zl').onclick=()=>pan(-.4);$('zr').onclick=()=>pan(.4);$('zy').onchange=()=>{if(run)draw()};
+$('go').onclick=start;
+addEventListener('resize',()=>{vdDraw();drawTune();run&&draw()});
+['ion','acq','sim'].forEach(k=>$(k).addEventListener('change',setDirty));
+$('p4').onclick=()=>{C.forEach(c=>$('c_'+c.id).checked=['tol','eb','xyl','dod','nap','bip'].includes(c.id));$('thermalMode').value='programmed';$('ramp').value=10;$('tf').value=280;$('lo').value=40;$('hi').value=300;$('ion').value='EI';$('acq').value='scan';$('gas').value='He';$('injMode').value='split';start()};
+const std=()=>{const p={injT:250,split:20,flow:1.2,ti:40,h0:1,ramp:15,tf:280,hf:2,sd:2,lo:40,hi:300,thermalMode:'programmed',isoTime:20,isoTemp:150,ion:'EI',acq:'scan',sim:[91,92],L:30,dc:0.25,f:0.25,phase:'db5',gas:'He',injMode:'split',injVol:1,linerVol:0.9,purgeTime:1,interfaceT:280,outletMbar:1,sourceT:230,electronEnergy:70,emissionCurrent:100,ciPressure:0.5,rfV:150,dcV:22.5,quadMz:92,dilution:1};C.forEach(c=>p[c.id]=!(c.ph||c.ex||c.extra));return p};
+const EX=[
+[`Méthode standard (EI, scan). Dans quel ordre éluent le toluène, le dodécane et le naphtalène ? Notez leurs tR.`,()=>{const m=model(std()),nm={tol:'toluène',dod:'dodécane',nap:'naphtalène'},o=['tol','dod','nap'].map(id=>({id,rt:m.pk.find(k=>k.c.id==id).rt})).sort((a,b)=>a.rt-b.rt);return o.map(x=>`${nm[x.id]} (${x.rt.toFixed(2)} min)`).join(' &lt; ')+'. Sur DB-5, l’ordre suit les indices de rétention (toluène ≈ 762, naphtalène ≈ 1180, dodécane = 1200) et non les seuls points d’ébullition : le naphtalène (Téb 218 °C) sort juste avant le dodécane (216 °C). Passez en phase polaire WAX : le naphtalène devient alors bien plus retenu que le dodécane.'}],
+[`Avec le préréglage « Rampe trop rapide », le naphtalène et le dodécane se chevauchent. Cliquez au sommet du massif : quels ions permettent de distinguer les deux composés ?`,`Dodécane : série d’ions alkyle m/z 43, 57, 71, 85 (écart de 14). Naphtalène : ion moléculaire m/z 128 très intense. Les EIC m/z 57 et 128 distinguent leurs contributions.`],
+[`Comment différencier l’éthylbenzène et l’o-xylène (tous deux de pic de base m/z 91 et de M = 106) ?`,`o-Xylène : M+• (106) plus intense (≈ 60 % contre ≈ 30 %) et ion m/z 105 (M−H) marqué. Éthylbenzène : tropylium m/z 91 quasi seul.`],
+[`Cliquez « Méthode standard », puis passez en CI méthane. Quel ion pseudo-moléculaire est attendu pour le toluène (M = 92) ?`,`[M+H]+ à m/z 93.`],
+[`Repassez en EI et en SIM. Quels ions choisir pour doser le toluène ?`,`Quantification sur m/z 91, confirmation sur m/z 92 (rapport ≈ 70 %).`],
+[`Méthode standard en EI : cliquez sur le pic de l’éthylbenzène et lancez la bibliothèque. Pourquoi toluène et o-xylène ont-ils un score élevé ?`,`Ils partagent le pic de base m/z 91 (tropylium). Vérifiez M⁺• (106) et le temps de rétention ; avec le préréglage « Étalon alcanes », saisissez le LRI du pic dans « Indice de rétention observé » : il sépare l’éthylbenzène (≈ 856) de l’o-xylène (≈ 893).`],
+[`Cliquez sur « Hétéroatomes & isotopes », puis observez les spectres du chlorobenzène, du bromobenzène, de l’aniline et de l’octan-2-one.`, `Chlorobenzène : motif M/M+2 (112/114) en ratio ~3:1. Bromobenzène : M/M+2 (156/158) en ratio ~1:1. Aniline : M = 93 impair (1 atome d’azote). Octan-2-one : ion m/z 58 issu du réarrangement de McLafferty.`],
+[`Méthode standard : comparez DB-5 (apolaire) et WAX (polaire) sur le mélange « Hétéroatomes & isotopes ». Que constatez-vous ?`,`Sur WAX, les composés polaires (phénol, aniline) et aromatiques sont beaucoup plus retenus par rapport aux alcanes ou cétones de même point d’ébullition : phénol et aniline sortent après le naphtalène, alors qu’ils sortent avant sur DB-5 — l’ordre d’élution s’inverse !`],
+[`Calibration avec imprécision seringue (±6 %) : comparez l’étalonnage externe et l’étalon interne (IS).`,`L’étalonnage externe souffre de la dispersion d’injection (R² chute), tandis que le rapport A/A_IS corrige l’erreur d’injection et restaure R² > 0,998.`],
+[`Utilisez « Panne aléatoire (défi) » dans le panneau Tune PFTBA. Comment distinguer une fuite d’air d’un saignement de colonne ?`,`La fuite d’air montre m/z 28, 32, 18 dès l’Autotune et sur toute la ligne de base ; le saignement de colonne n’apparaît qu’à haute température (> 210 °C) avec les ions siloxanes m/z 207 et 281.`]];
+$('ex').innerHTML='<h2>Exercice guidé (Master)</h2>'+EX.map((e,i)=>`<p style="margin:8px 0 2px"><b>${i+1}.</b> ${e[0]}</p><details><summary>Voir le corrigé</summary><p style="margin:4px 0;font-size:14px">${typeof e[1]=='function'?e[1]():e[1]}</p></details>`).join('');
+
+const qc=$('qd'),QE=1.602176634e-19,AMU=1.66053906660e-27,R0=0.005,RFREQ=1e6,OMEGA=2*Math.PI*RFREQ;
+let quadCache=null;
+function floquetStable(a,q){
+ // Stabilité exacte de x'' + (a − 2q·cos 2ξ)·x = 0 : |tr M| < 2 sur une période π (théorie de Floquet).
+ const N=480,h=Math.PI/N,f=(x,v,xi)=>[v,-(a-2*q*Math.cos(2*xi))*x];
+ const run=(x0,v0)=>{let x=x0,v=v0;for(let i=0;i<N;i++){const s=i*h,k1=f(x,v,s),k2=f(x+h*k1[0]/2,v+h*k1[1]/2,s+h/2),k3=f(x+h*k2[0]/2,v+h*k2[1]/2,s+h/2),k4=f(x+h*k3[0],v+h*k3[1],s+h);x+=h*(k1[0]+2*k2[0]+2*k3[0]+k4[0])/6;v+=h*(k1[1]+2*k2[1]+2*k3[1]+k4[1])/6}return[x,v]};
+ const A=run(1,0),B=run(0,1);
+ return Math.abs(A[0]+B[1])<2;
+}
+function integrateMathieu(a,q){
+ const h=0.04,n=1500,trace=[],x0=1,stable=floquetStable(a,q);let x=x0,v=0,max=1,lostAt=1;
+ const acc=(xx,xi)=>-(a-2*q*Math.cos(2*xi))*xx;
+ for(let i=0;i<n;i++){
+  const t=i*h,k1x=v,k1v=acc(x,t),k2x=v+h*k1v/2,k2v=acc(x+h*k1x/2,t+h/2),k3x=v+h*k2v/2,k3v=acc(x+h*k2x/2,t+h/2),k4x=v+h*k3v,k4v=acc(x+h*k3x,t+h);
+  x+=h*(k1x+2*k2x+2*k3x+k4x)/6;v+=h*(k1v+2*k2v+2*k3v+k4v)/6;max=Math.max(max,Math.abs(x));
+  if(i%5===0)trace.push(x);
+  if(!stable&&max>8){lostAt=i/n;break}
+ }
+ if(!stable&&lostAt===1)lostAt=0.9; // croissance lente près de la frontière : ion rejeté avant la sortie
+ return{trace,max,stable,lostAt};
+}
+function calculateQuad(p){
+ const mz=Math.max(1,p.quadMz),mass=mz*AMU,rf=Math.max(1,p.rfV),dc=Math.max(0,p.dcV);
+ const q=4*QE*rf/(mass*R0*R0*OMEGA*OMEGA),a=8*QE*dc/(mass*R0*R0*OMEGA*OMEGA);
+ const tx=integrateMathieu(a,q),ty=integrateMathieu(-a,-q);
+ return{mz,rf,dc,a,q,tx,ty,stable:tx.stable&&ty.stable,ratio:a/(q||1)};
+}
+function refreshQuad(){quadCache=calculateQuad(P());}
+const QUAD_STABILITY_CACHE=new Map();
+function quadrupolePassesMz(mz,p){
+ const key=`${Number(mz)}|${p.rfV}|${p.dcV}`;
+ if(QUAD_STABILITY_CACHE.has(key))return QUAD_STABILITY_CACHE.get(key);
+ const mass=Math.max(1,Number(mz))*AMU,rf=Math.max(1,p.rfV),dc=Math.max(0,p.dcV);
+ const q=4*QE*rf/(mass*R0*R0*OMEGA*OMEGA),a=8*QE*dc/(mass*R0*R0*OMEGA*OMEGA);
+ const pass=floquetStable(a,q)&&floquetStable(-a,-q);
+ if(QUAD_STABILITY_CACHE.size>1200)QUAD_STABILITY_CACHE.clear();
+ QUAD_STABILITY_CACHE.set(key,pass);return pass;
+}
+function applyQuadrupoleToIons(ions,p){
+ if(!p.quadApply)return ions;
+ const filtered={};for(const[z,intensity]of Object.entries(ions)){if(quadrupolePassesMz(+z,p))filtered[z]=intensity;}
+ return filtered;
+}
+function quad(now){
+ const[x,W,H]=fit(qc),cy=H/2,x0=48,x1=W>380?Math.max(200,W*0.56):W-48,ry=30;
+ if(!quadCache)refreshQuad();const q=quadCache;
+ x.clearRect(0,0,W,H);
+ x.lineCap='round';x.lineWidth=9;x.strokeStyle='#637176';
+ [-1,1].forEach(k=>{x.beginPath();x.moveTo(x0,cy+k*ry);x.lineTo(x1,cy+k*ry);x.stroke()});
+ x.lineWidth=5;x.strokeStyle='#3c555d';
+ [-1,1].forEach(k=>{x.beginPath();x.moveTo(x0,cy+k*ry*0.55);x.lineTo(x1,cy+k*ry*0.55);x.stroke()});
+ x.fillStyle='#93a5a8';x.font='11px "Source Sans 3",sans-serif';x.fillText('Source',4,cy+4);x.fillText('Dét.',x1+4,cy+4);
+ const n=Math.min(q.tx.trace.length,q.ty.trace.length),idx=n?Math.floor((now/24)%n):0,progress=n?idx/Math.max(1,n-1):0;
+ const ax=q.tx.trace[idx]||0,ay=q.ty.trace[idx]||0,off=Math.max(-ry*0.95,Math.min(ry*0.95,(ax+ay)*4.2));
+ x.save();x.beginPath();x.rect(x0,cy-ry-10,x1-x0,2*ry+20);x.clip();
+ x.strokeStyle=q.stable?'#4fc1b8':'#f2a93b';x.lineWidth=2;x.beginPath();
+ const tail=Math.min(32,idx);
+ for(let j=tail;j>=0;j--){const ii=Math.max(0,idx-j),xx=x0+(ii/Math.max(1,n-1))*(x1-x0),yy=cy+Math.max(-ry*0.95,Math.min(ry*0.95,((q.tx.trace[ii]||0)+(q.ty.trace[ii]||0))*4.2));j===tail?x.moveTo(xx,yy):x.lineTo(xx,yy)}x.stroke();
+ const stopFrac=q.stable?1:Math.min(q.tx.lostAt,q.ty.lostAt),displayProgress=q.stable?progress:Math.min(progress,stopFrac);
+ x.fillStyle=q.stable?'#4fc1b8':'#f2a93b';x.beginPath();x.arc(x0+displayProgress*(x1-x0),cy+off,4.5,0,Math.PI*2);x.fill();x.restore();
+ x.fillStyle='#e3eae7';x.font='12px "JetBrains Mono",monospace';x.fillText(`m/z ${q.mz} · a=${q.a.toFixed(3)} · q=${q.q.toFixed(3)}`,x0+4,17);
+ x.fillStyle=q.stable?'#4fc1b8':'#f2a93b';x.font='12px "Source Sans 3",sans-serif';x.fillText(q.stable?'Stable (transmis)':'Instable (rejeté)',x0+4,H-8);
+ if(W>380){
+  const gx=x1+36,gy=16,gw=W-gx-14,gh=H-38;
+  const QX=qv=>gx+Math.min(1,qv/1.0)*gw,AY=av=>gy+gh-Math.min(1,Math.max(0,av/0.30))*gh;
+  x.strokeStyle='#3a4b50';x.lineWidth=1;x.beginPath();x.moveTo(gx,gy);x.lineTo(gx,gy+gh);x.lineTo(gx+gw,gy+gh);x.stroke();
+  x.fillStyle='rgba(79,193,184,0.18)';x.strokeStyle='#4fc1b8';x.lineWidth=1.4;x.beginPath();x.moveTo(QX(0),AY(0));
+  for(let qq=0;qq<=0.706;qq+=0.02)x.lineTo(QX(qq),AY(0.5*qq*qq-(7/128)*Math.pow(qq,4)));
+  for(let qq=0.706;qq<=0.908;qq+=0.02)x.lineTo(QX(qq),AY(Math.max(0,1-qq-0.125*qq*qq+(1/64)*Math.pow(qq,3))));
+  x.lineTo(QX(0.908),AY(0));x.closePath();x.fill();x.stroke();
+  const slopeAQ=q.rf>0?(2*q.dc/q.rf):0;
+  x.strokeStyle='#93a5a8';x.setLineDash([3,3]);x.beginPath();x.moveTo(QX(0),AY(0));x.lineTo(QX(0.95),AY(slopeAQ*0.95));x.stroke();x.setLineDash([]);
+  x.fillStyle=q.stable?'#4fc1b8':'#f2a93b';x.beginPath();x.arc(QX(q.q),AY(q.a),4.5,0,Math.PI*2);x.fill();
+  x.fillStyle='#93a5a8';x.font='10px "JetBrains Mono",monospace';x.fillText('q',gx+gw-6,gy+gh+12);x.fillText('a',gx-10,gy+8);x.fillText('Zone Mathieu (1er ordre)',gx+4,gy+10);
+ }
+ $('qt').textContent=`RF ${q.rf} V · DC ${q.dc} V · a/q = ${q.ratio.toFixed(3)}. Axe x : ${q.tx.stable?'stable':'instable'} ; axe y : ${q.ty.stable?'stable':'instable'}. ${P().quadApply?'Filtrage idéal appliqué au spectre affiché.':'Filtrage du spectre désactivé.'}`;
+}
+function ionsAt(m,t){const ct=contrib(m,t),ion={};m.pk.forEach((k,i)=>{if(ct[i]>0)Object.entries(keep(spec(k.c,m.p),m.p)).forEach(([z,v])=>{ion[z]=(ion[z]||0)+v*ct[i]/100})});return applyQuadrupoleToIons(ion,m.p)}
+function sticks(cv,ion){const[x,W,H]=fit(cv),zs=Object.keys(ion).map(Number);if(!zs.length)return;const mx=Math.max(...zs.map(z=>ion[z])),a=Math.max(10,Math.min(...zs)-10),b=Math.max(...zs)+10,L=8,B=18,T=14,pw=W-L-8,ph=H-T-B,X=z=>L+(z-a)/(b-a)*pw;
+ x.strokeStyle='#2b3b40';x.beginPath();x.moveTo(L,T+ph);x.lineTo(L+pw,T+ph);x.stroke();x.font='11px "JetBrains Mono",monospace';
+ zs.forEach(z=>{const hh=ion[z]/mx*ph;x.strokeStyle=x.fillStyle='#f2a93b';x.lineWidth=2;x.beginPath();x.moveTo(X(z),T+ph);x.lineTo(X(z),T+ph-hh);x.stroke();if(ion[z]/mx>.12)x.fillText(z,X(z)-9,T+ph-hh-3)});
+ x.fillStyle='#93a5a8';x.fillText(Math.round(a),L,H-4);x.fillText(Math.round(b),W-30,H-4)}
+function gallery(){const m=run.m,g=$('gal'),gl=$('gl');if(!$('fin').checked){g.style.display='none';return}g.querySelector('h2').textContent=m.p.acq==='sim'?'Ions suivis en SIM (spectre incomplet)':'Spectres de masse des pics';
+ const pk=m.pk.filter(k=>!k.solv&&!k.out&&k.h>3&&k.rt>=m.p.sd).sort((a,b)=>a.rt-b.rt);
+ g.style.display='block';
+ gl.innerHTML=pk.length?pk.map((k,i)=>`<div><b>${k.c.n}</b> · tR ${k.rt.toFixed(2)} min<canvas id="g${i}" height="130" style="background:var(--scr);border-radius:6px;margin-top:4px"></canvas></div>`).join(''):'<p>Aucun pic détecté.</p>';
+ pk.forEach((k,i)=>sticks($('g'+i),ionsAt(m,k.rt)))}
+
+const CHEM_META={
+ ben:{formula:'C6H6',cas:'71-43-2'},tol:{formula:'C7H8',cas:'108-88-3',riRefs:[{value:761.7,type:'VDK_RAMP',phase:'DB-5',source:'NIST SRD 69',conditions:'30 m × 0,25 mm × 0,25 µm'}]},
+ eb:{formula:'C8H10',cas:'100-41-4',riRefs:[{value:856.3,type:'VDK_RAMP',phase:'DB-5',source:'NIST SRD 69',conditions:'30 m × 0,25 mm × 0,25 µm'}]},
+ xyl:{formula:'C8H10',cas:'95-47-6',riRefs:[{value:893.2,type:'VDK_RAMP',phase:'DB-5',source:'NIST SRD 69',conditions:'30 m × 0,32 mm × 0,25 µm'}]},
+ dod:{formula:'C12H26',cas:'112-40-3'},nap:{formula:'C10H8',cas:'91-20-3',riRefs:[{value:1179,type:'VDK_RAMP',phase:'DB-5',source:'NIST SRD 69',conditions:'DB-5'}]},
+ bip:{formula:'C12H10',cas:'92-52-4'},oct:{formula:'C8H18',cas:'111-65-9'},non:{formula:'C9H20',cas:'111-84-2'},dec:{formula:'C10H22',cas:'124-18-5'},und:{formula:'C11H24',cas:'1120-21-4'},tri:{formula:'C13H28',cas:'629-50-5'},tet:{formula:'C14H30',cas:'629-59-4'},
+ clb:{formula:'C6H5Cl',cas:'108-90-7'},brb:{formula:'C6H5Br',cas:'108-86-1'},ebt:{formula:'C6H12O2',cas:'105-54-4'},oct2:{formula:'C8H16O',cas:'111-13-7'},phe:{formula:'C6H6O',cas:'108-95-2'},ani:{formula:'C6H7N',cas:'62-53-3'},
+ pxy:{formula:'C8H10',cas:'106-42-3'},mxy:{formula:'C8H10',cas:'108-38-3'},
+ sty:{formula:'C8H8',cas:'100-42-5'},cum:{formula:'C9H12',cas:'98-82-8'}
+};
+const nistUrl=cas=>'https://webbook.nist.gov/cgi/cbook.cgi?ID=C'+String(cas||'').replace(/\D/g,'')+'&cMS=on&cGC=on';
+function demoRiRefs(id){
+ // Les valeurs de rétention internes servent à générer les démonstrations, pas à classer l'identité d'un inconnu.
+ // Le score RI n'est activé que pour des références importées avec méthode, phase, source et conditions renseignées.
+ return [];
+}
+const LIB=[...C.map(c=>{const m=CHEM_META[c.id]||{};return{id:c.id,n:c.n,M:MM[c.id],formula:m.formula||'',cas:m.cas||'',ions:c.ions,mode:'EI',sourceType:'demo',source:'Spectre synthétique pédagogique intégré',riRefs:demoRiRefs(c.id),nistUrl:m.cas?nistUrl(m.cas):''}}),
+ {id:'sty',n:'Styrène',M:104,formula:'C8H8',cas:'100-42-5',ions:{104:100,103:25,78:30,77:15,51:20,105:10},mode:'EI',sourceType:'demo',source:'Spectre synthétique pédagogique intégré',riRefs:demoRiRefs('sty'),nistUrl:nistUrl('100-42-5')},
+ {id:'cum',n:'Cumène',M:120,formula:'C9H12',cas:'98-82-8',ions:{105:100,120:25,77:10,79:10,51:8,91:8},mode:'EI',sourceType:'demo',source:'Spectre synthétique pédagogique intégré',riRefs:demoRiRefs('cum'),nistUrl:nistUrl('98-82-8')}];
+const IMPORTED_LIB=[];
+let EXTERNAL_UNKNOWN_SET=[],EXTERNAL_UNKNOWN=null;
+function match(u,l){let d=0,a=0,b=0;new Set([...Object.keys(u),...Object.keys(l)]).forEach(z=>{const p=(u[z]||0),q=(l[z]||0);d+=p*q;a+=p*p;b+=q*q});return a&&b?100*d/Math.sqrt(a*b):0}
+function compareSpectra(u,l){const cosine=match(u,l.ions),refTotal=Object.values(l.ions).reduce((a,b)=>a+b,0),matched=Object.entries(l.ions).reduce((a,[z,v])=>a+((u[z]!==undefined)?v:0),0),reverse=refTotal?100*matched/refTotal:0;return{cosine,reverse,spectral:0.75*cosine+0.25*reverse}}
+function normalizeMode(v){const raw=String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim(),compact=raw.replace(/[^A-Z0-9]/g,'');
+ if(compact.includes('ELECTROSPRAY')||compact==='ESI'||/(^|[^A-Z])ESI([^A-Z]|$)/.test(raw))return'ESI';
+ if(compact.includes('ATMOSPHERICPRESSURECHEMICAL')||compact.includes('APCI'))return'APCI';
+ if(compact.includes('ATMOSPHERICPRESSUREPHOTO')||compact.includes('APPI'))return'APPI';
+ if(compact.includes('MATRIXASSISTEDLASER')||compact.includes('MALDI'))return'MALDI';
+ if(compact.includes('CHEMICALIONIZATION')||compact.includes('CHEMICALIONISATION')||/(^|[^A-Z])CI([^A-Z]|$)/.test(raw))return'CI';
+ if(compact.includes('ELECTRONIMPACT')||compact.includes('ELECTRONIONIZATION')||compact.includes('ELECTRONIONISATION')||compact==='EI'||/(^|[^A-Z])EI([^A-Z]|$)/.test(raw))return'EI';
+ return'UNSPECIFIED';}
+function normalizeMsLevel(v){const t=String(v??'').toUpperCase().replace(/\s+/g,'');if(!t)return null;if(/MS\/?MS|TANDEM/.test(t))return 2;const m=t.match(/MS\^?([2-9])|MS([2-9])/);if(m)return Number(m[1]||m[2]);if(/MS1|^MS$/.test(t))return 1;return null;}
+function modeLabel(mode){return({EI:'EI — ionisation électronique',CI:'CI — ionisation chimique',ESI:'ESI — électrospray',APCI:'APCI',APPI:'APPI',MALDI:'MALDI',UNSPECIFIED:'Mode d’ionisation non renseigné'})[mode]||'Mode non reconnu'}
+function safeExternalUrl(v){try{const u=new URL(String(v||''));return u.protocol==='https:'?u.href:''}catch{return''}}
+function escHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function normalizePeaks(raw){const out={};if(Array.isArray(raw)){for(const pair of raw){if(Array.isArray(pair)&&pair.length>=2){const mz=Math.round(Number(pair[0])),it=Number(pair[1]);if(Number.isFinite(mz)&&mz>0&&Number.isFinite(it)&&it>0)out[mz]=Math.max(out[mz]||0,it)}}}else if(raw&&typeof raw==='object'){for(const[k,v]of Object.entries(raw)){const mz=Math.round(Number(k)),it=Number(v);if(Number.isFinite(mz)&&mz>0&&Number.isFinite(it)&&it>0)out[mz]=Math.max(out[mz]||0,it)}}return out}
+function normalizeRIType(v){const t=String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();if(t.includes('VAN DEN DOOL')||t.includes('VDK')||t==='LRI'||t.includes('LINEAR RETENTION INDEX'))return'VDK_RAMP';if(t.includes('KOVATS')&&(/ISOTHERM|ISO/.test(t)))return'KOVATS_ISO';if(t.includes('KOVATS'))return'KOVATS_UNSPECIFIED';return'UNSPECIFIED'}
+function normalizeRI(raw){let arr=[];if(Array.isArray(raw))arr=raw;else if(raw&&typeof raw==='object')arr=[raw];return arr.map(r=>({value:Number(String(r.value??r.ri??r.RI).replace(',','.')),type:normalizeRIType(r.type||r.riType),phase:String(r.phase||r.column||'UNSPECIFIED'),source:String(r.source||r.reference||'Source non précisée'),conditions:String(r.conditions||''),url:safeExternalUrl(r.url||r.sourceUrl)})).filter(r=>Number.isFinite(r.value)&&r.value>0)}
+function normalizeJsonEntry(x,fallbackMode='UNSPECIFIED'){const ions=normalizePeaks(x.peaks||x.ions||x.spectrum);if(!Object.keys(ions).length)return null;const explicitMode=x.ionization||x.ionizationMode||x.ionization_mode||x.ionizationMethod||x.ionization_method||x.sourceIonization||x.source_ionization||x.ionizationType||x.ionization_type||'';let mode=normalizeMode(explicitMode);if(mode==='UNSPECIFIED'){const s=normalizeMode(x.spectrumType||x.spectrum_type||'');if(s!=='UNSPECIFIED')mode=s}const modeAssumed=mode==='UNSPECIFIED'&&fallbackMode!=='UNSPECIFIED';if(modeAssumed)mode=fallbackMode;const level=normalizeMsLevel(x.msLevel||x.ms_level||x.spectrumLevel||x.spectrum_level||x.spectrumType||x.spectrum_type);return{id:'imp-'+Math.random().toString(36).slice(2),n:String(x.name||x.title||'Référence sans nom'),M:Number(x.mw||x.M||0)||null,formula:String(x.formula||''),cas:String(x.cas||x.CAS||x.casNumber||''),ions,mode,msLevel:level,modeAssumed,sourceType:'imported',source:String(x.source||x.library||'Fichier importé'),sourceUrl:safeExternalUrl(x.sourceUrl||x.url),riRefs:normalizeRI(x.retentionIndices||x.retentionIndex||x.ri)}}
+function parseMsp(text,fallbackMode='UNSPECIFIED'){const blocks=String(text).replace(/\r/g,'').split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean),out=[];for(const block of blocks){const lines=block.split('\n');let meta={},peaks={},reading=false;for(const line0 of lines){const line=line0.trim();if(!line)continue;const m=line.match(/^([^:]+):\s*(.*)$/);if(m){const key=m[1].trim().toLowerCase().replace(/\s+/g,'_'),val=m[2].trim();meta[key]=val;if(key==='num_peaks'||key==='num_peaks_(retention_index)')reading=true;continue}if(reading||/^\d+(?:\.\d+)?\s+\d/.test(line)){reading=true;const pairs=[...line.matchAll(/(\d+(?:\.\d+)?)\s+([0-9]+(?:\.[0-9]+)?)/g)];for(const z of pairs){const mz=Math.round(Number(z[1])),it=Number(z[2]);if(mz>0&&it>0)peaks[mz]=Math.max(peaks[mz]||0,it)}}}if(Object.keys(peaks).length){let ris=[];const rv=meta.ri||meta.retention_index||meta.retentionindex||meta.lri;if(rv)ris=[{value:Number(String(rv).replace(',','.')),type:meta.ri_type||meta.retention_index_type||meta.index_type||'UNSPECIFIED',phase:meta.ri_phase||meta.stationary_phase||meta.column||'UNSPECIFIED',source:meta.ri_source||meta.reference||'Source non précisée',conditions:meta.ri_conditions||''}];out.push(normalizeJsonEntry({name:meta.name||meta.compound_name,formula:meta.formula,cas:meta.cas||meta.cas_number||meta.casno,mw:meta.mw||meta.molecular_weight,ionization:meta.ionization||meta.ionization_mode||meta.ionization_type||meta.ionization_method||meta.source_ionization||'',spectrum_type:meta.spectrum_type||meta.ms_level||meta.spectrum_level||'',ms_level:meta.ms_level||meta.spectrum_level,peaks,source:meta.source||meta.origin||'Fichier MSP importé',sourceUrl:meta.source_url,retentionIndices:ris},fallbackMode))}}return out.filter(Boolean)}
+function parseLibraryFile(text,name,fallbackMode='UNSPECIFIED'){if(/\.json$/i.test(name)||/^\s*[\[{]/.test(text)){const obj=JSON.parse(text),arr=Array.isArray(obj)?obj:(Array.isArray(obj.spectra)?obj.spectra:(obj.spectrum?[obj.spectrum]:[obj]));return arr.map(x=>normalizeJsonEntry(x,fallbackMode)).filter(Boolean)}return parseMsp(text,fallbackMode)}
+function downloadText(name,content,type='application/json'){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function updateImportStatus(msg,warn=false){$('libImportStatus').textContent=msg;$('libImportStatus').classList.toggle('warn',warn)}
+async function handleRefFile(file){if(!file)return;if(file.size>20*1024*1024){updateImportStatus('Fichier > 20 Mo refusé.',true);return}try{const entries=parseLibraryFile(await file.text(),file.name,$('refModeFallback').value);if(!entries.length)throw new Error('Aucun spectre exploitable.');IMPORTED_LIB.push(...entries);updateImportStatus(`${entries.length} référence(s) importée(s).`,false)}catch(e){updateImportStatus('Import impossible : '+e.message,true)}}
+function setUnknownEntries(entries){EXTERNAL_UNKNOWN_SET=entries;EXTERNAL_UNKNOWN=entries[0]||null;const sel=$('unknownChoice');sel.innerHTML=entries.map((e,i)=>`<option value="${i}">${escHtml(e.n)} — ${escHtml(e.mode)}${e.msLevel?' · MS'+e.msLevel:''}</option>`).join('')||'<option>Aucun fichier inconnu</option>';sel.disabled=!entries.length;$('unknownPreview').style.display=entries.length?'block':'none';if(EXTERNAL_UNKNOWN){sticks($('unknownPreview'),EXTERNAL_UNKNOWN.ions);updateImportStatus(`Inconnu importé : ${EXTERNAL_UNKNOWN.n}`,EXTERNAL_UNKNOWN.mode==='UNSPECIFIED')}}
+async function handleUnknownFile(file){if(!file)return;try{const entries=parseLibraryFile(await file.text(),file.name,$('unknownModeFallback').value);if(!entries.length)throw new Error('Aucun spectre exploitable.');setUnknownEntries(entries)}catch(e){updateImportStatus('Import impossible : '+e.message,true)}}
+function currentUnknown(){if(EXTERNAL_UNKNOWN)return{ions:EXTERNAL_UNKNOWN.ions,mode:EXTERNAL_UNKNOWN.mode,msLevel:EXTERNAL_UNKNOWN.msLevel??null,name:EXTERNAL_UNKNOWN.n,sourceType:'imported'};if(!run)return null;return{ions:QI,mode:run.m.p.ion,name:'Spectre courant',sourceType:'demo',acq:run.m.p.acq,msLevel:1}}
+function libraryForMode(mode,unknownSourceType,msLevel){if(mode==='UNSPECIFIED')return{items:[],kind:'none'};if(unknownSourceType==='imported'){const imp=IMPORTED_LIB.filter(x=>x.mode===mode&&((x.msLevel??null)===(msLevel??null)));return{items:imp,kind:imp.length?'imported':'none'}}if(mode==='EI'&&(!msLevel||msLevel===1))return{items:LIB,kind:'demo'};return{items:[],kind:'none'}}
+function riCompatible(entry,kind,phase){return(entry.riRefs||[]).filter(r=>r.type===kind&&r.phase&&r.phase!=='UNSPECIFIED'&&r.source&&r.source!=='Source non précisée'&&r.conditions&&r.conditions.trim().length>0&&(phase==='ANY'||(phase==='DB-5'&&/(DB[- ]?5|HP[- ]?5|5\s*%|Rtx[- ]?5|5MS)/i.test(r.phase))||(phase==='DB-1'&&/(DB[- ]?1|HP[- ]?1|PDMS)/i.test(r.phase))||(phase==='POLAR'&&/polar|wax|PEG|FFAP/i.test(r.phase))))}
+function rankCandidates(u,mode,unknownSourceType,observedRI,kind,phase,tol,useRI,msLevel){if(mode==='UNSPECIFIED')return{items:[],kind:'none',reason:'Mode non renseigné.'};const src=libraryForMode(mode,unknownSourceType,msLevel);if(!src.items.length)return{items:[],kind:src.kind,reason:'Aucune référence compatible.'};const rows=src.items.map(l=>{const sm=compareSpectra(u,l),refs=(useRI&&observedRI!==null)?riCompatible(l,kind,phase):[],r=refs.length?refs.reduce((b,r)=>Math.abs(r.value-observedRI)<Math.abs(b.value-observedRI)?r:b):null,delta=r?Math.abs(r.value-observedRI):null,riScore=r?100*Math.exp(-0.5*Math.pow(delta/Math.max(1,tol),2)):null;const can=r!==null,combined=can?0.75*sm.spectral+0.25*riScore:sm.spectral;return{l,cos:sm.cosine,rev:sm.reverse,spectral:sm.spectral,ri:r,delta,riScore,combined}}).sort((a,b)=>b.combined-a.combined);return{items:rows.slice(0,8),kind:src.kind,reason:src.kind==='demo'?'Bibliothèque de démonstration : profils synthétiques. Les RI non validés des composés organiques ne sont pas utilisés ; les RI conventionnels des n-alcanes servent uniquement de référence.':''}}
+function renderLibraryResults(results){const box=$('idResults');if(!results.items.length){box.innerHTML=`<p class="lib-muted">${escHtml(results.reason||'Aucun candidat.')}</p>`;return}const riReq=Number($('obsRI').value),hasRI=$('useRI').checked&&$('obsRI').value.trim()!==''&&Number.isFinite(riReq)&&riReq>0;const rows=results.items.map((r,i)=>{const l=r.l,nurl=safeExternalUrl(l.nistUrl||l.sourceUrl),riTxt=r.ri?`${r.ri.value} (Δ=${r.delta.toFixed(1)})`:hasRI?'pas de référence RI compatible (métadonnées / conditions / phase / type)':'non utilisé';return`<tr><td>${i+1}</td><td><b>${escHtml(l.n)}</b><br><small>${escHtml(l.formula||'')}${l.cas?' · CAS '+escHtml(l.cas):''}</small></td><td>${r.spectral.toFixed(1)}</td><td>${riTxt}</td><td><b>${r.combined.toFixed(1)}</b></td><td>${l.sourceType==='demo'?'Synthétique':'Importé'}</td><td>${nurl?`<a href="${escHtml(nurl)}" target="_blank" rel="noopener">Fiche NIST</a>`:escHtml(l.source||'')}</td></tr>`}).join('');box.innerHTML=`<table><thead><tr><th>#</th><th>Candidat</th><th>Spectral</th><th>RI</th><th>Score</th><th>Origine</th><th>Source</th></tr></thead><tbody>${rows}</tbody></table>`}
+function mirror(cv,u,l){const[x,W,H]=fit(cv),zs=[...new Set([...Object.keys(u),...Object.keys(l)])].map(Number),a=Math.max(10,Math.min(...zs)-10),b=Math.max(...zs)+10,mu=Math.max(...Object.values(u)),ml=Math.max(...Object.values(l)),L=10,pw=W-L-10,cy=H/2,hh=cy-16,X=z=>L+(z-a)/(b-a)*pw;x.strokeStyle='#5b6b70';x.beginPath();x.moveTo(L,cy);x.lineTo(L+pw,cy);x.stroke();x.lineWidth=2;x.font='11px monospace';for(const z of zs){if(u[z]){x.strokeStyle=x.fillStyle='#f2a93b';const h=u[z]/mu*hh;x.beginPath();x.moveTo(X(z),cy);x.lineTo(X(z),cy-h);x.stroke();if(u[z]/mu>.2)x.fillText(z,X(z)-9,cy-h-3)}if(l[z]){x.strokeStyle=x.fillStyle='#4fc1b8';const h=l[z]/ml*hh;x.beginPath();x.moveTo(X(z),cy);x.lineTo(X(z),cy+h);x.stroke();if(l[z]/ml>.2)x.fillText(z,X(z)-9,cy+h+11)}}}
+function libShow(){const box=$('lib');if(!LR.length){box.innerHTML='<p class="lib-muted">Aucun candidat.</p>';return}box.innerHTML=LR.map((r,i)=>`<button data-i="${i}" style="margin:6px 6px 0 0;${i===LS?'outline:2px solid var(--acc)':''}">${i+1}. ${escHtml(r.l.n)} · ${r.combined.toFixed(1)}</button>`).join('')+'<canvas id="mir" height="160" style="background:var(--scr);border-radius:6px;margin-top:8px"></canvas>';box.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{LS=+b.dataset.i;libShow()});mirror($('mir'),LU,LR[LS].l.ions)}
+function doLibrarySearch(){const u=currentUnknown();if(!u){$('lib').innerHTML='<p class="lib-muted">Sélectionnez un pic ou importez un spectre.</p>';return}if(u.sourceType==='demo'&&run&&run.m.p.quadApply){$('lib').innerHTML='<p class="lib-status warn">Désactivez le filtre quadripolaire de démonstration avant le classement : le spectre courant est volontairement tronqué.</p>';return}if(u.sourceType==='demo'&&u.acq==='sim'){$('lib').innerHTML='<p class="lib-status warn">Spectre SIM incomplet : passez en Scan pour comparer un spectre EI complet à la bibliothèque.</p>';return}if(!Object.keys(u.ions||{}).length)return;const riVal=Number($('obsRI').value),hasRI=$('useRI').checked&&$('obsRI').value.trim()!==''&&Number.isFinite(riVal)&&riVal>0;const results=rankCandidates(u.ions,u.mode,u.sourceType,hasRI?riVal:null,$('riKind').value,$('riPhase').value,Number($('riTol').value)||20,$('useRI').checked,u.msLevel);if(!results.items.length){$('lib').innerHTML=`<p class="lib-status warn">${escHtml(results.reason)}</p>`;return}LR=results.items;LU={...u.ions};LS=0;libShow();renderLibraryResults(results)}
+$('lb').onclick=doLibrarySearch;$('idSearch').onclick=doLibrarySearch;
+$('refFile').addEventListener('change',e=>handleRefFile(e.target.files[0]));$('unknownFile').addEventListener('change',e=>handleUnknownFile(e.target.files[0]));
+$('unknownChoice').addEventListener('change',e=>{EXTERNAL_UNKNOWN=EXTERNAL_UNKNOWN_SET[Number(e.target.value)]||null;if(EXTERNAL_UNKNOWN)sticks($('unknownPreview'),EXTERNAL_UNKNOWN.ions)});
+$('clearRefs').onclick=()=>{IMPORTED_LIB.splice(0,IMPORTED_LIB.length);updateImportStatus('Références importées vidées.')};
+$('clearUnknown').onclick=()=>{EXTERNAL_UNKNOWN_SET=[];EXTERNAL_UNKNOWN=null;$('unknownChoice').disabled=true;$('unknownPreview').style.display='none'};
+$('templateJson').onclick=()=>downloadText('modele_GCMS_V6.json',JSON.stringify([{name:'Exemple',formula:'C7H8',cas:'108-88-3',mw:92,ionization:'EI',peaks:{'91':100,'92':70},retentionIndices:[{value:760,type:'VDK_RAMP',phase:'DB-5'}]}],null,2));
+$('u2').onclick=()=>{if(!UN)return;const r=LIB.map(l=>({l,s:match(UN.ions,l.ions)})).sort((a,b)=>b.s-a.s).slice(0,3);$('ul').innerHTML='<p style="margin:6px 0 0">Candidats : '+r.map((q,i)=>`${i+1}. ${escHtml(q.l.n)} (${q.s.toFixed(1)})`).join(' · ')+'</p>'};
+
+const ION={29:'C₂H₅⁺',39:'C₃H₃⁺',41:'C₃H₅⁺',43:'C₃H₇⁺ ou CH₃CO⁺',51:'C₄H₃⁺',55:'C₄H₇⁺',57:'C₄H₉⁺',58:'C₃H₆O⁺• (réarrangement de McLafferty — cétone méthylique)',65:'C₅H₅⁺',66:'C₅H₆⁺ (perte CO / HCN)',77:'C₆H₅⁺ (phényle)',88:'C₄H₈O₂⁺• (réarrangement de McLafferty — ester éthylique)',91:'C₇H₇⁺ (tropylium)',105:'C₈H₉⁺ ou C₆H₅CO⁺',112:'C₆H₅³⁵Cl⁺•',114:'C₆H₅³⁷Cl⁺• (isotope M+2, ratio ~3:1)',156:'C₆H₅⁷⁹Br⁺•',158:'C₆H₅⁸¹Br⁺• (isotope M+2, ratio ~1:1)'};
+const LOSS={1:'H•',15:'CH₃•',17:'OH•',18:'H₂O',27:'HCN ou C₂H₃•',28:'CO ou C₂H₄',29:'C₂H₅• ou CHO•',31:'CH₃O•',35:'³⁵Cl•',37:'³⁷Cl•',43:'C₃H₇• ou CH₃CO•',44:'CO₂',57:'C₄H₉•',79:'⁷⁹Br•',81:'⁸¹Br•'};
+function annot(z){const p=run.m.p,s=`m/z ${z}`;if(!SM)return s+(ION[z]?' : '+ION[z]:'');
+ if(p.ion=='CI'){const d=z-SM;return s+(d==1?' : [M+H]⁺, ion pseudo-moléculaire':d==-1?' : [M−H]⁺ (abstraction d’hydrure, typique des alcanes)':d==29?' : adduit [M+C₂H₅]⁺':d==41?' : adduit [M+C₃H₅]⁺':'')+` (M = ${SM})`}
+ const ct=run.sel!=null?contrib(run.m,run.sel):[],tot=ct.reduce((a,b)=>a+b,0),mixNote=tot&&(Math.max(...ct)/tot<0.85)?' ⚠ Spectre mixte (coélution).':'';
+ if(z==SM)return s+` : ion moléculaire M⁺• (M = ${SM}). Règle de l’azote : M ${SM%2?'impair → nombre impair d’atomes d’azote':'pair → nombre pair (ou nul) d’atomes d’azote'}.`+mixNote;
+ const d=SM-z;if(d===-2&&ION[z])return s+' : '+ION[z]+mixNote;
+ return s+(ION[z]?' : '+ION[z]:'')+(d>0?` · perte de ${d} u depuis M⁺•`+(LOSS[d]?` (${LOSS[d]})`:''):' · plus lourd que M⁺• (isotope M+1/M+2, impureté ou coélution)')+mixNote}
+$('sp').addEventListener('pointerdown',e=>{if(!SG||!run)return;const r=$('sp').getBoundingClientRect(),z=SG.a+((e.clientX-r.left)-SG.L)/SG.pw*(SG.b-SG.a),ks=Object.keys(QI).map(Number);if(!ks.length)return;const n=ks.reduce((u,v)=>Math.abs(v-z)<Math.abs(u-z)?v:u);if(Math.abs(n-z)>4)return;SZ=n;$('frag').textContent=annot(n);spectrum()});
+
+function eicDraw(x,m,t,X,Y){
+ if(!EIC.length)return;
+ const palette=['#4fc1b8','#c792ea','#8ab4f8','#ff9e64','#d6c35a','#f28ba8'];
+ const ions=m.p.acq==='sim'?EIC.filter(mz=>m.p.sim.includes(mz)):EIC.slice(0,6);
+ const monitored=m.pk.map(k=>{const sp=keep(spec(k.c,m.p),m.p),tot=sum(sp);return{sp,tot}});
+ const W=x.canvas.width/(devicePixelRatio||1),maxX=FZ.length?Math.max(200,W-220):W-12;
+ x.save();x.lineWidth=1.8;x.font='12px "Source Sans 3",sans-serif';
+ let lx=56,ly=39;
+ x.fillStyle='#f2a93b';x.fillText(m.p.acq==='sim'?'SIM (somme)':'TIC',56,22);
+ ions.slice(0,6).forEach((mz,idx)=>{
+  const col=palette[idx%palette.length];
+  x.strokeStyle=col;x.beginPath();
+  for(let i=0,v=0;v<=t;i++,v=i*0.01){let e=0;if(v>=m.p.sd){const ct=contrib(m,v);ct.forEach((signal,j)=>{const q=monitored[j];if(q.tot>0)e+=signal*(q.sp[mz]||0)/q.tot})}i===0?x.moveTo(X(v),Y(e)):x.lineTo(X(v),Y(e))}
+  x.stroke();
+  const lbl=(m.p.acq==='sim'?'SIM m/z ':'EIC m/z ')+mz,tw=x.measureText(lbl).width+12;
+  if(lx+tw>maxX&&lx>56){lx=56;ly+=14}
+  x.fillStyle=col;x.fillText(lbl,lx,ly);lx+=tw;
+ });
+ x.restore();
+}
+function updateEicInsight(m){
+ if(m.p.acq==='sim'){
+  const available=EIC.filter(z=>m.p.sim.includes(z)),missing=EIC.filter(z=>!m.p.sim.includes(z));
+  $('eicInsight').textContent=EIC.length?(available.length?`Traces SIM disponibles : ${available.join(', ')}.`:'Aucun des m/z saisis n’a été surveillé en SIM.')+(missing.length?` Ions non acquis : ${missing.join(', ')}.`:''):'En SIM, seules les masses présélectionnées sont acquises.';
+  return;
+ }
+ const has57=EIC.includes(57),has128=EIC.includes(128);
+ if(has57&&has128){const d=m.pk.find(k=>k.c.id==='dod'),n=m.pk.find(k=>k.c.id==='nap');if(d&&n){const rs=2*Math.abs(n.rt-d.rt)/(peakWidth(n,m)+peakWidth(d,m)),first=n.rt<d.rt?'le naphtalène':'le dodécane';$('eicInsight').textContent=`EIC m/z 57 (dodécane) et 128 (naphtalène) ; ${first} sort en premier. Rs chromatographique ≈ ${rs.toFixed(2)}. Les EIC distinguent les contributions, sans modifier la séparation.`;return}}
+ if(EIC.includes(91)||EIC.includes(106)){const px=m.pk.find(k=>k.c.id==='pxy'&&!k.out),mx=m.pk.find(k=>k.c.id==='mxy'&&!k.out);if(px&&mx){const rs=2*Math.abs(mx.rt-px.rt)/(peakWidth(px,m)+peakWidth(mx,m));$('eicInsight').textContent=`p-Xylène et m-xylène partagent les mêmes ions m/z 91 et 106 : les EIC ne les distinguent pas (Rs chromatographique ≈ ${rs.toFixed(2)}). Il faut agir sur la séparation (phase WAX / efficacité N).`;return}}
+ $('eicInsight').textContent=EIC.length?`EIC extraits affichés : ${EIC.slice(0,6).join(', ')}.`:'Saisissez un ou plusieurs m/z. Un EIC distingue les contributions ioniques sans séparer chromatographiquement.';
+}
+$('eb').onclick=()=>{EIC=[...new Set($('eic').value.split(/[ ,;]+/).map(Number).filter(z=>Number.isFinite(z)&&z>0))].slice(0,6);if(run){updateEicInsight(run.m);draw()}};
+$('ec').onclick=()=>{EIC=[];$('eic').value='';if(run){updateEicInsight(run.m);draw()}};
+$('expCsv').onclick=()=>{if(!run)return;const m=run.m,fx=(x,d)=>Number(x).toFixed(d).replace('.',','),traceName=m.p.acq==='sim'?'Signal_SIM_mz_'+(m.p.sim.join('_')||'aucun'):'TIC_Scan',lines=[`Temps_min;Temperature_C;${traceName}`,'# Donnees synthetiques;mode='+m.p.acq+';ionisation='+m.p.ion+(m.p.acq==='sim'?';ions_SIM='+m.p.sim.join(','):'')];for(let i=0,v=0;v<=m.tEnd;i++,v=i*0.01)lines.push(`${fx(v,3)};${fx(oven(m,v),1)};${fx(tic(m,v,i),3)}`);lines.push('','Compose;tR_min;k_app;Rs;Aire_pct');const pk=m.pk.filter(k=>!k.solv&&!k.out&&k.h>3).sort((a,b)=>a.rt-b.rt),A=pk.reduce((a,k)=>a+peakArea(k,m),0);pk.forEach((k,i)=>{const prev=pk[i-1],rs=prev?2*(k.rt-prev.rt)/(peakWidth(k,m)+peakWidth(prev,m)):'';lines.push(`${k.c.n};${fx(k.rt,3)};${fx(retentionFactor(k,m),2)};${rs===''?'':fx(rs,2)};${A>0?fx(100*peakArea(k,m)/A,2):''}`)});downloadText('gcms_export_V6_4_0.csv','\ufeff'+lines.join('\r\n'),'text/csv;charset=utf-8')};
+
+function lri(k,alkanes,method='VDK_RAMP',tM=0){if(Number.isFinite(k?.c?.nC))return 100*k.c.nC;const sorted=[...(alkanes||[])].filter(a=>Number.isFinite(a?.c?.nC)&&Number.isFinite(a?.rt)).sort((a,b)=>a.rt-b.rt),lo=sorted.filter(a=>a.rt<=k.rt+1e-9).pop(),hi=sorted.find(a=>a.rt>k.rt+1e-9);if(!lo||!hi||hi.c.nC!==lo.c.nC+1||hi.rt<=lo.rt)return'—';if(method==='KOVATS_ISO'){const tx=k.rt-tM,tn=lo.rt-tM,tn1=hi.rt-tM;if(!(tx>0&&tn>0&&tn1>tn))return'—';const den=Math.log(tn1)-Math.log(tn);if(!Number.isFinite(den)||Math.abs(den)<1e-12)return'—';const frac=(Math.log(tx)-Math.log(tn))/den;return Number.isFinite(frac)&&frac>=0&&frac<=1?100*(lo.c.nC+frac):'—'}const frac=(k.rt-lo.rt)/(hi.rt-lo.rt);return Number.isFinite(frac)&&frac>=0&&frac<=1?100*(lo.c.nC+frac):'—'}
+function isothermalRetentionAt(c,tempC,p,pressure,phi){return pressure.tM*(1+partitionAtTemperature(c,tempC,p,phi).k)}
+function kovatsAtTemperature(analyteId,tempC,p){const pressure=pressureModel(p,tempC),phi=phaseRatio(p),modeled=C.map(c=>({c,rt:isothermalRetentionAt(c,tempC,p,pressure,phi)})),target=modeled.find(x=>x.c.id===analyteId),alkanes=modeled.filter(x=>Number.isFinite(x.c.nC));return{value:target?lri(target,alkanes,'KOVATS_ISO',pressure.tM):'—',tR:target?.rt??NaN,tM:pressure.tM}}
+function drawKovatsTemperature(){const canvas=$('riThermoChart');if(!canvas)return;const analyteId=$('riThermoAnalyte').value||'ben',c=C.find(x=>x.id===analyteId);if(!c)return;const p=P(),temps=[80,100,120,140,160],rows=temps.map(T=>({T,...kovatsAtTemperature(analyteId,T,p)})),valid=rows.filter(r=>Number.isFinite(Number(r.value))),[ctx,W,H]=fit(canvas),L=48,R=12,T=14,B=30,pw=W-L-R,ph=H-T-B;ctx.clearRect(0,0,W,H);ctx.font='12px sans-serif';if(valid.length<2){$('riThermoSummary').textContent='Analyte hors plage des alcanes sur cette phase à ces températures.';return}const vals=valid.map(r=>Number(r.value)),lo=Math.floor((Math.min(...vals)-8)/10)*10,hi=Math.ceil((Math.max(...vals)+8)/10)*10,minY=lo,maxY=Math.max(hi,lo+20),x=Tv=>L+(Tv-80)/80*pw,y=v=>T+ph-(v-minY)/(maxY-minY)*ph;ctx.strokeStyle='#3a4b50';ctx.fillStyle='#aab9b7';for(let i=0;i<=4;i++){const v=minY+(maxY-minY)*i/4,yy=y(v);ctx.beginPath();ctx.moveTo(L,yy);ctx.lineTo(L+pw,yy);ctx.stroke();ctx.fillText(String(Math.round(v)),4,yy+4)}[80,100,120,140,160].forEach(v=>{const xx=x(v);ctx.beginPath();ctx.moveTo(xx,T);ctx.lineTo(xx,T+ph);ctx.stroke();ctx.fillText(String(v),xx-10,H-8)});ctx.strokeStyle='#f2a93b';ctx.fillStyle='#f2a93b';ctx.lineWidth=2;ctx.beginPath();valid.forEach((r,i)=>i?ctx.lineTo(x(r.T),y(Number(r.value))):ctx.moveTo(x(r.T),y(Number(r.value))));ctx.stroke();valid.forEach(r=>{ctx.beginPath();ctx.arc(x(r.T),y(Number(r.value)),3.5,0,Math.PI*2);ctx.fill()});$('riThermoSummary').innerHTML=`<b>${c.n} (${p.phase==='wax'?'WAX':'DB-5'})</b> : ${valid.map(r=>`${r.T} °C → ${formatRI(r.value)}`).join(' · ')}`}
+function initKovatsTemperaturePanel(){const sel=$('riThermoAnalyte');if(!sel)return;const targets=C.filter(c=>!Number.isFinite(c.nC));sel.innerHTML=targets.map(c=>`<option value="${c.id}">${c.n}</option>`).join('');sel.value='ben';sel.addEventListener('change',drawKovatsTemperature);$('riThermoRefresh').addEventListener('click',drawKovatsTemperature);$('riThermoDetails').addEventListener('toggle',()=>{if($('riThermoDetails').open)drawKovatsTemperature()})}
+
+function retentionFactor(k,m){return Math.max(0,(k.rt-m.t0)/m.t0)}
+function peakWidth(k,m){return 2*k.s*(1+m.tk)}
+function peakArea(k,m){
+ if(k.h<=DET_CAP)return k.h*k.s*Math.sqrt(Math.PI/2)*(1+m.tk);
+ // Intégration trapézoïdale si le pic dépasse le plafond DET_CAP (aire écrêtée réaliste)
+ const a=k.rt-4*k.s,b=k.rt+4*k.s*m.tk,N=80,dt=(b-a)/N;
+ let s=0;for(let i=0;i<=N;i++){const y=Math.min(DET_CAP,g(k,a+i*dt,m.tk));s+=(i===0||i===N?0.5:1)*y}
+ return s*dt;
+}
+function plateNumber(k,m){const wb=peakWidth(k,m);return wb>0?16*(k.rt/wb)**2:0}
+function formatRI(value){if(value==='—'||!Number.isFinite(Number(value)))return'—';const n=Number(value);return Math.abs(n-Math.round(n))<1e-8?String(Math.round(n)):n.toFixed(1)}
+function table2(m,t){
+ const pk=m.pk.filter(k=>!k.solv&&!k.out&&k.rt<=t&&k.h>3).sort((a,b)=>a.rt-b.rt),A=pk.reduce((a,k)=>a+peakArea(k,m),0),al=pk.filter(k=>k.c.nC);
+ $('tb').innerHTML=pk.map((k,i)=>{
+  const prev=pk[i-1],rs=prev?2*(k.rt-prev.rt)/(peakWidth(k,m)+peakWidth(prev,m)):null,kval=retentionFactor(k,m),kp=prev?retentionFactor(prev,m):null,alpha=prev&&kp>0?Math.max(kval,kp)/Math.min(kval,kp):null,N=plateNumber(k,m),HETP=N>0?(m.p.L*1000/N):0,ri=formatRI(lri(k,al,m.p.thermalMode==='isothermal'?'KOVATS_ISO':'VDK_RAMP',m.t0));
+  const hid=k.rt<m.p.sd;return `<tr${hid?' class="hid" title="Élué pendant le délai solvant : non détecté sur le TIC"':''}><td>${k.c.n}${k.sat?' ⚠':''}${hid?' ⊘':''}</td><td>${k.rt.toFixed(2)}</td><td class="adv">${kval.toFixed(2)}</td><td class="adv">${alpha===null?'—':alpha.toFixed(2)}</td><td>${A>0?(100*peakArea(k,m)/A).toFixed(1):'—'}</td><td style="${rs!==null&&rs<1.5?'color:var(--warn)':''}">${rs===null?'—':rs.toFixed(2)}</td><td class="adv">${Math.round(N).toLocaleString('en-US')}</td><td class="adv">${HETP.toFixed(3)}</td><td class="adv">${ri}</td></tr>`;
+ }).join('');
+}
+function renderMetrics(m){const pk=m.pk.filter(k=>!k.solv&&!k.out&&k.h>3).sort((a,b)=>a.rt-b.rt),rs=[];for(let i=1;i<pk.length;i++)rs.push(2*(pk[i].rt-pk[i-1].rt)/(peakWidth(pk[i],m)+peakWidth(pk[i-1],m)));$('metrics').innerHTML=`<div class="metric"><span>Temps mort tM</span><b>${m.t0.toFixed(2)} min</b></div><div class="metric"><span>Vitesse linéaire estimée</span><b>${(m.pressure.u*100).toFixed(1)} cm/s</b></div><div class="metric"><span>Pics prévus</span><b>${pk.length}${C.filter(c=>m.p[c.id]).length>pk.length?' / '+C.filter(c=>m.p[c.id]).length:''}</b></div><div class="metric"><span>Coélutions (Rs &lt; 1,5)</span><b>${rs.filter(v=>v<1.5).length}</b></div>`}
+function intDraw(x,m,t,X,Y){x.save();x.fillStyle='rgba(79,193,184,.35)';m.pk.forEach(k=>{if(k.solv||k.out||k.h<=3||k.rt<m.p.sd)return;const a=Math.max(0,k.rt-4*k.s),b=Math.min(t,k.rt+4*k.s*m.tk);if(b<=a)return;x.beginPath();x.moveTo(X(a),Y(0));for(let v=a;v<=b;v+=0.01)x.lineTo(X(v),Y(Math.min(DET_CAP,g(k,v,m.tk)+2)));x.lineTo(X(b),Y(0));x.closePath();x.fill()});x.restore()}
+$('int').onchange=()=>{if(run)draw()};
+$('p5').onclick=()=>{const mode=$('thermalMode').value;C.forEach(c=>$('c_'+c.id).checked=!!c.nC||['ben','tol','eb','xyl','nap'].includes(c.id));$('ramp').value=10;$('tf').value=280;$('sd').value=1.8;$('thermalMode').value=mode;$('lo').value=40;$('hi').value=300;$('ion').value='EI';$('acq').value='scan';$('gas').value='He';$('injMode').value='split';applyThermalModeUi();start()};
+$('p6').onclick=()=>{$('injMode').value='splitless';$('injVol').value='1';$('purgeTime').value='1';$('injT').value='250';$('split').value='20';start()};
+$('p7').onclick=()=>{C.forEach(c=>$('c_'+c.id).checked=['clb','brb','ebt','oct2','phe','ani','nap'].includes(c.id));$('thermalMode').value='programmed';$('ramp').value=12;$('tf').value=240;$('lo').value=35;$('hi').value=250;$('ion').value='EI';$('acq').value='scan';$('dilution').value=1;start()};
+
+/* V6.4.0 : contrôle PFTBA simulé avec vraies gaussiennes FWHM + encart zoomé m/z 69 / 219 / 502 */
+const FWHM_FACTOR=2*Math.sqrt(2*Math.log(2));
+function gaussianSum(mz,peaks,fwhm){
+ const sig=Math.max(0.05,fwhm/FWHM_FACTOR);
+ let y=0;
+ for(let i=0;i<peaks.length;i++){
+  const d=mz-peaks[i][0];
+  if(Math.abs(d)<=4.5*sig)y+=peaks[i][1]*Math.exp(-0.5*(d*d)/(sig*sig));
+ }
+ return y;
+}
+function drawTune(){
+ const cv=$('tuneCv');if(!cv)return;const f=currentFault();
+ const base={69:100,70:1.1,219:46,220:4.9,502:3.2,503:0.3,18:1.2,28:1.5,32:0.4,44:0.6};
+ let fwhm=0.60,gain=1.0,note='Contrôle simulé nominal : m/z 69 (100 %), 219 (46 %), 502 (3,2 %), N₂/69 = 1,5 %, O₂/69 = 0,4 %.';
+ if(f==='air_leak'){base[28]=42;base[32]=11.5;base[18]=16;base[44]=4.2;note='⚠ Contrôle simulé anormal : m/z 28/69 = 42 % et 32/69 = 11,5 % (profil illustratif de fuite d’air) + H₂O (m/z 18).';}
+ else if(f==='weak_filament'){gain=0.22;base[219]=18;base[220]=+(18*4.9/46).toFixed(2);base[502]=0.2;base[503]=+(0.2*0.3/3.2).toFixed(3);fwhm=0.85;note='⚠ Signal PFTBA simulé faible (×0,22), perte des hautes masses (m/z 502 = 0,2 %) et pics élargis.';}
+ else if(f==='column_bleed'){base[207]=18;base[281]=8;note='ℹ Contrôle MS simulé nominal, mais ions siloxanes m/z 207 et 281 apparaissent dans ce scénario.';}
+ else if(f==='dirty_liner'){note='ℹ Contrôle MS simulé nominal (vérifiez la symétrie des pics polaires et les pics fantômes côté GC).';}
+ const peaks=Object.entries(base).map(([z,v])=>[+z,v*gain]);
+ const[x,W,H]=fit(cv);
+ x.clearRect(0,0,W,H);
+ // --- Panneau haut : spectre global gaussien (m/z 10–515) ---
+ const L=10,R=10,T1=15,H1=Math.round(H*0.42),pw=W-L-R;
+ const a1=10,b1=515,X1=z=>L+(z-a1)/(b1-a1)*pw,Y1=v=>T1+H1-Math.min(v,100)/100*H1;
+ x.strokeStyle='#2b3b40';x.lineWidth=1;x.beginPath();x.moveTo(L,T1+H1);x.lineTo(L+pw,T1+H1);x.stroke();
+ x.font='10px "Source Sans 3",sans-serif';x.fillStyle='#93a5a8';x.fillText('Spectre global (m/z 10–515)',L,11);
+ x.strokeStyle='#f2a93b';x.lineWidth=1.5;x.beginPath();
+ const step=1.0;
+ for(let z=a1;z<=b1;z+=step){const y=Y1(gaussianSum(z,peaks,fwhm));z===a1?x.moveTo(X1(z),y):x.lineTo(X1(z),y)}
+ // Ajout explicite des sommets (évite de rater les pics fins au pas de 1 u)
+ peaks.forEach(([pz,pv])=>{const px=X1(pz),py=Y1(pv);x.moveTo(px,T1+H1);x.lineTo(px,py)});
+ x.stroke();
+ // Étiquettes sans chevauchement grossier
+ x.font='10px "JetBrains Mono",monospace';x.fillStyle='#f2a93b';
+ const topLabs=peaks.filter(([z,v])=>v/Math.max(1,100*gain)>0.03||[69,219,502].includes(z)).sort((a,b)=>a[0]-b[0]);
+ let lastLx=-50;
+ topLabs.forEach(([pz,pv])=>{const px=X1(pz)-7;if(px>lastLx+22){x.fillText(pz,Math.max(L,Math.min(px,W-24)),Math.max(T1+9,Y1(pv)-3));lastLx=px}});
+ // --- Séparateur ---
+ const sepY=T1+H1+14;
+ x.strokeStyle='#243338';x.beginPath();x.moveTo(L,sepY);x.lineTo(W-R,sepY);x.stroke();
+ // --- Panneau bas : zoom gaussien FWHM sur m/z 69 / 219 / 502 ---
+ const z0=+($('tuneZoom')?$('tuneZoom').value:69)||69,z1=z0+1;
+ const a2=z0-1.5,b2=z0+2.3,T2=sepY+18,H2=H-T2-18;
+ const X2=z=>L+(z-a2)/(b2-a2)*pw,Y2=v=>T2+H2-Math.min(v,108)/108*H2;
+ const amp0=Math.max(1e-6,(base[z0]||1)),sub=[[z0,100],[z1,((base[z1]||0)/amp0)*100]];
+ x.strokeStyle='#2b3b40';x.lineWidth=1;x.beginPath();x.moveTo(L,T2+H2);x.lineTo(L+pw,T2+H2);x.stroke();
+ x.font='10px "Source Sans 3",sans-serif';x.fillStyle='#93a5a8';
+ x.fillText(`Zoom m/z ${z0}/${z1} (normalisé · ${z0} = ${(base[z0]*gain).toFixed(base[z0]*gain<1?2:1)} %)`,L,sepY+12);
+ // Courbe de référence nominale (FWHM = 0,60 u) si élargie
+ if(Math.abs(fwhm-0.60)>0.01){
+  x.save();x.setLineDash([4,3]);x.strokeStyle='#93a5a8';x.lineWidth=1.2;x.beginPath();
+  for(let i=0;i<=120;i++){const z=a2+i/120*(b2-a2),yy=Y2(gaussianSum(z,sub,0.60));i?x.lineTo(X2(z),yy):x.moveTo(X2(z),yy)}
+  x.stroke();x.restore();
+ }
+ // Profil gaussien mesuré (remplissage léger + trait)
+ x.save();x.fillStyle='rgba(242,169,59,0.20)';x.strokeStyle='#f2a93b';x.lineWidth=1.8;x.beginPath();
+ x.moveTo(X2(a2),T2+H2);
+ for(let i=0;i<=160;i++){const z=a2+i/160*(b2-a2),yy=Y2(gaussianSum(z,sub,fwhm));x.lineTo(X2(z),yy)}
+ x.lineTo(X2(b2),T2+H2);x.closePath();x.fill();x.beginPath();
+ for(let i=0;i<=160;i++){const z=a2+i/160*(b2-a2),yy=Y2(gaussianSum(z,sub,fwhm));i?x.lineTo(X2(z),yy):x.moveTo(X2(z),yy)}
+ x.stroke();x.restore();
+ // Barre FWHM à 50 % de hauteur
+ const y50=Y2(50),xl=X2(z0-fwhm/2),xr=X2(z0+fwhm/2);
+ x.strokeStyle='#4fc1b8';x.fillStyle='#4fc1b8';x.lineWidth=1.6;
+ x.beginPath();x.moveTo(xl,y50);x.lineTo(xr,y50);x.moveTo(xl,y50-4);x.lineTo(xl,y50+4);x.moveTo(xr,y50-4);x.lineTo(xr,y50+4);x.stroke();
+ x.font='600 10px "JetBrains Mono",monospace';
+ const ft=`FWHM ${fwhm.toFixed(2).replace('.',',')} u`,fw=x.measureText(ft).width;
+ x.fillText(ft,Math.min(W-R-fw,xr+6),y50+3);
+ // Graduations axe zoomé
+ x.fillStyle='#93a5a8';x.font='10px "JetBrains Mono",monospace';
+ [z0-1,z0,z0+1,z0+2].forEach(mz=>{const xx=X2(mz);x.fillText(mz,xx-9,H-4)});
+ $('tuneReport').textContent=`${note} (FWHM ≈ ${fwhm.toFixed(2).replace('.',',')} u · σ ≈ ${(fwhm/FWHM_FACTOR).toFixed(2).replace('.',',')} u)`;
+}
+$('tuneZoom').addEventListener('change',drawTune);
+$('faultMode').addEventListener('change',()=>{HIDDEN_FAULT=null;$('faultQuiz').style.display='none';drawTune();start()});
+$('runTune').addEventListener('click',drawTune);
+$('faultRand').addEventListener('click',()=>{const pool=['air_leak','column_bleed','dirty_liner','weak_filament'];HIDDEN_FAULT=pool[Math.floor(Math.random()*pool.length)];$('faultQuiz').style.display='block';$('faultGuess').value='';$('faultFeedback').textContent='';drawTune();start()});
+$('faultCheck').addEventListener('click',()=>{if(!HIDDEN_FAULT)return;const ok=$('faultGuess').value===HIDDEN_FAULT;$('faultFeedback').innerHTML=ok?'<span class="badge-ok">✓ Exact ! Panne identifiée.</span>':'<span class="badge-err">✗ Non : observez le Tune (28/32/502, FWHM), la ligne de base et la symétrie des pics.</span>'});
+
+let UB=null,UN=null,UH=0,US=0,UT=0,UD=0;
+const fam=l=>l.ions[71]&&l.ions[57]?'hydrocarbure aliphatique saturé':l.ions[114]||l.ions[158]?'halogénure d’aryle':l.ions[58]||l.ions[88]?'composé carbonylé / ester (McLafferty)':l.ions[91]||l.ions[105]?'hydrocarbure aromatique alkylé':'composé aromatique ou hétéroatomique';
+$('us').innerHTML='<option value="">Choisir un composé…</option>'+LIB.map((l,i)=>`<option value="${i}">${l.n}</option>`).join('');
+$('u0').onclick=()=>{UB=LIB[Math.floor(Math.random()*LIB.length)];UN={ions:Object.fromEntries(Object.entries(UB.ions).map(([z,v])=>[z,Math.round(v*(0.75+Math.random()*0.5))]))};UH=0;UD=0;$('ul').innerHTML='';$('us').value='';$('ut').textContent='Identifiez ce composé à partir de son spectre EI.';sticks($('uc'),UN.ions)};
+$('u1').onclick=()=>{if(!UB)return;UH=Math.min(3,UH+1);const z=Object.keys(UB.ions).map(Number),bp=z.reduce((a,b)=>UB.ions[b]>UB.ions[a]?b:a),H=[`Ion de plus grande masse observé : m/z ${Math.max(...z)}.`,`Règle de l’azote : M = ${UB.M}, donc ${UB.M%2?'nombre impair':'nombre pair ou nul'} d’atomes d’azote.`,`Famille probable : ${fam(UB)} ; pic de base m/z ${bp}.`];$('ut').textContent=H.slice(0,UH).join(' ')};
+$('uv').onclick=()=>{if(!UB||UD||$('us').value==='')return;UT++;const ok=LIB[+$('us').value]===UB;if(ok){US++;UD=1}$('ut').textContent=(ok?`Correct : ${UB.n} (M = ${UB.M}).`:'Incorrect : comparez M⁺• et les isotopes.')+` Score : ${US}/${UT}.`};
+
+function vdDraw(){const c=$('vd');if(!c)return;const[x,W,H]=fit(c),L=8,pw=W-16,T=18,ph=H-T-22,fmin=0.5,fmax=4,X=f=>L+(f-fmin)/(fmax-fmin)*pw,base=P(),gas=GAS[base.gas]||GAS.He,uOpt=gas.optU*0.25/Math.max(0.05,base.dc||0.25),factor=f=>{const pm=pressureModel({...base,flow:f},ovenTemperature(0,base)),u=pm.u*100;return 0.5*(u/uOpt+uOpt/Math.max(0.1,u))},vals=Array.from({length:61},(_,i)=>{const f=fmin+i/60*(fmax-fmin);return{f,v:factor(f)}}),maxV=Math.max(1.8,...vals.map(v=>v.v));x.strokeStyle='#2b3b40';x.beginPath();x.moveTo(L,T+ph);x.lineTo(L+pw,T+ph);x.stroke();x.strokeStyle='#f2a93b';x.lineWidth=1.8;x.beginPath();vals.forEach((o,i)=>{const y=T+ph-(o.v-1)/(maxV-1)*ph;i?x.lineTo(X(o.f),y):x.moveTo(X(o.f),y)});x.stroke();const fl=+$('flow').value||1.2;x.strokeStyle='#e3eae7';x.setLineDash([3,3]);x.beginPath();x.moveTo(X(fl),T);x.lineTo(X(fl),T+ph);x.stroke();x.setLineDash([]);x.font='11px sans-serif';x.fillStyle='#f2a93b';x.fillText('Élargissement relatif (indicatif)',L,12);x.fillStyle='#93a5a8';x.fillText('0,5',L,H-4);x.fillText('4 mL/min',W-55,H-4);x.fillText(fl.toFixed(1)+' mL/min',Math.min(Math.max(L,X(fl)-23),W-115),H-4)}
+function renderInstrumentMetrics(p,pm,im){const values=[(pm.Pin/1e5).toFixed(2)+' bar abs.',im.splitVent.toFixed(1)+' mL/min',im.vapour.toFixed(2)+' mL',(im.transfer*100).toFixed(1)+' %'],labels=['Pression entrée estimée','Débit évent split','Volume vapeur estimé','Fraction transférée'];$('injectorMetrics').innerHTML=values.map((v,i)=>`<div class="metric"><span>${labels[i]}</span><b>${v}</b></div>`).join('')}
+
+$('flow').addEventListener('input',()=>{vdDraw();setDirty()});
+$('thermalMode').addEventListener('change',()=>{applyThermalModeUi();setDirty()});
+['isoTemp','isoTime','ti','ramp','tf'].forEach(k=>$(k).addEventListener('input',applyThermalModeUi));
+['gas','injMode','injVol','linerVol','purgeTime','interfaceT','outletMbar','sourceT','electronEnergy','emissionCurrent','ciPressure','isoTemp','isoTime','dilution'].forEach(k=>$(k).addEventListener('change',setDirty));
+['cL','cD','cF','cPhase'].forEach(k=>$(k).onchange=()=>{if($('riThermoDetails')?.open)drawKovatsTemperature();setDirty()});
+applyThermalModeUi();initKovatsTemperaturePanel();
+['rfV','dcV','quadMz'].forEach(k=>$(k).addEventListener('input',()=>{refreshQuad();quad(performance.now());if(run){run.m.p.rfV=+$('rfV').value;run.m.p.dcV=+$('dcV').value;run.m.p.quadMz=+$('quadMz').value;if(run.m.p.quadApply)spectrum()}}));
+$('quadApply').addEventListener('change',()=>{refreshQuad();if(run){run.m.p.quadApply=$('quadApply').checked;spectrum()}quad(performance.now())});
+
+const hs=s=>{let h=2166136261;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0},mb=a=>()=>{a=a+1831565813|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const normName=s=>(s||'').trim().toLowerCase(),nmv=()=>normName($('nm').value),RNGn=(k,name)=>mb(hs((k||'gcms')+'|'+normName(name))),RNG=k=>RNGn(k,$('nm').value),sig=t=>hs('v6|'+t).toString(16).toUpperCase().padStart(8,'0');
+const shuf=(a,R)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const gk=(p,id)=>model(p).pk.find(k=>k.c.id==id),rsOf=(p,a,b)=>{const m=model(p),x=m.pk.find(k=>k.c.id==a),y=m.pk.find(k=>k.c.id==b);return 2*Math.abs(y.rt-x.rt)/(peakWidth(x,m)+peakWidth(y,m))},tfin=p=>p.thermalMode==='isothermal'?p.isoTemp:p.tf;
+const nom=fn=>{const prev=FAULT_OVERRIDE;FAULT_OVERRIDE='none';try{return fn()}finally{FAULT_OVERRIDE=prev}};
+function bilan(mode,sc,max,lines,data){const pp=P(),b=`GC-MS virtuelle V6.4.0 · ${mode}\nÉtudiant : ${$('nm').value.trim()||'(nom non renseigné)'}\nDate : ${new Date().toLocaleString('fr-FR')}\nScore : ${sc}/${max}\nMéthode : ${({db5:'DB-5',wax:'WAX'})[pp.phase]||pp.phase}, ${pp.thermalMode==='isothermal'?'isotherme '+pp.isoTemp+' °C':'rampe '+pp.ti+'→'+pp.tf+' °C à '+pp.ramp+' °C/min'}, gaz ${pp.gas}, ${pp.injMode}, ${pp.flow} mL/min, ${pp.L} m × ${pp.dc} mm, ${pp.ion}/${pp.acq}\n`+lines.concat(journalLines()).join('\n')+(data?`\nDonnées : ${JSON.stringify(data)}`:'');$('bil').value=b+'\nCode : '+sig(b)}
+function regrade(L){
+ // Re-correction côté enseignant : on régénère les énoncés à partir du nom et on re-note les réponses enregistrées.
+ const dl=L.find(x=>x.startsWith('Données : '));if(!dl)return null;
+ let d;try{d=JSON.parse(dl.slice(10))}catch(e){return null}
+ const nl=L.find(x=>x.startsWith('Étudiant : ')),raw=nl?nl.slice(11).trim():'',name=raw==='(nom non renseigné)'?'':raw,sl=L.find(x=>/^Score : \d+\/\d+$/.test(x));
+ if(!sl)return null;const claimed=sl.slice(8);
+ FAULT_OVERRIDE=d.f||'none';
+ try{let sc,max;
+  if(d.m==='Q'){const Q=makeQ(name);max=Q.length;sc=Q.filter((q,i)=>d.a[i]===q[2]).length}
+  else if(d.m==='T'){const T=makeTP(name),r=gradeTP(T,d.a||[]);sc=r.sc;max=T.length}
+  else if(d.m==='E'){const r=examEval({...d.p},makeEX(name));sc=r.sc;max=r.cr.length}
+  else return null;
+  return{ok:`${sc}/${max}`===claimed,sc,max,claimed};
+ }catch(e){return null}finally{FAULT_OVERRIDE=null}
+}
+$('vbt').onclick=()=>{const L=$('vtx').value.replace(/\r/g,'').trim().split('\n'),c=L.pop()||'',okCode=c.startsWith('Code : ')&&c.slice(7).trim()==sig(L.join('\n'));
+ if(!okCode){$('vrs').textContent='✗ Code incohérent : texte modifié ou incomplet';return}
+ const rg=regrade(L);
+ $('vrs').textContent=!rg?'✓ Code cohérent avec le texte (ce code seul n’authentifie pas : il peut être recalculé ; aucune donnée pour re-corriger)':rg.ok?`✓ Code cohérent · score recalculé identique (${rg.sc}/${rg.max})`:`✗ Code cohérent mais score recalculé = ${rg.sc}/${rg.max}, annoncé ${rg.claimed}`};
+const QC=[
+['Sur une colonne apolaire (5 % phényle), quel facteur domine l’ordre d’élution des hydrocarbures ?',['Leur point d’ébullition','Leur couleur','Leur charge électrique','Leur absorbance UV'],0,'sur phase apolaire, les composés sortent, en première approximation, dans l’ordre croissant de leur point d’ébullition (avec des écarts de quelques dizaines d’unités d’indice selon la famille chimique).'],
+['Pourquoi règle-t-on un délai solvant ?',['Pour accélérer la rampe','Pour protéger le filament et le détecteur du pic de solvant','Pour augmenter le split','Pour refroidir la colonne'],1,'le détecteur reste éteint pendant le passage du solvant.'],
+['Quel effet a un injecteur trop froid ?',['Des pics plus fins','Des pics traînants et une discrimination des composés lourds','Aucun effet','Un temps mort plus court'],1,'la vaporisation lente étale la bande de départ.'],
+['Quel motif isotopique signale un composé monochloré dans un spectre EI ?',['M et M+1 égaux','M et M+2 dans un rapport d’environ 3:1','M et M+2 égaux','Aucun motif'],1,'³⁵Cl et ³⁷Cl sont dans un rapport proche de 3:1.'],
+['Quel mode d’acquisition augmente la sensibilité pour un composé connu ?',['Scan','SIM','Aucun','Les deux sont identiques'],1,'le SIM concentre le temps d’intégration sur quelques ions.'],
+['À quoi sert un étalon interne (IS) en GC-MS ?',['À refroidir le four','À corriger la variabilité du volume injecté et de la réponse','À éliminer les coélutions','À changer la phase stationnaire'],1,'le rapport A/A_IS annule les variations aléatoires d’injection.'],
+['Sur le Tune PFTBA, une forte hausse de m/z 28 et 32 indique :',['Un saignement de colonne','Une fuite d’air dans le système sous vide','Un filament trop chaud','Un excès de solvant'],1,'N₂ (28) et O₂ (32) signalent une fuite d’air.']];
+const makeQ=name=>{const R=RNGn('q',name);return shuf(QC,R).slice(0,5).map(q=>{const o=shuf(q[1].map((t,j)=>[t,j==q[2]]),R);return[q[0],o.map(x=>x[0]),o.findIndex(x=>x[1]),q[3]]})};
+let QS;const showQ=()=>{QS=makeQ($('nm').value);$('qb').innerHTML=QS.map((q,i)=>`<p style="margin:8px 0 2px;font-size:14px"><b>${i+1}.</b> ${q[0]}</p>`+q[1].map((o,j)=>`<label class="chk"><input type="radio" name="q${i}" value="${j}">${o}</label>`).join('')).join('');$('qr').innerHTML=''};
+$('qv').onclick=()=>{ATT.Q++;let sc=0;const ans=QS.map((q,i)=>{const r=document.querySelector(`input[name=q${i}]:checked`);return r?+r.value:-1}),L=[],Lb=[];QS.forEach((q,i)=>{const ok=ans[i]===q[2];if(ok)sc++;L.push(ok?`✓ ${i+1}. ${q[3][0].toUpperCase()+q[3].slice(1)}`:`✗ ${i+1}. Réponse incorrecte : relisez la question, vérifiez avec la simulation, puis réessayez.`);Lb.push(`${ok?'✓':'✗'} ${i+1}.`)});$('qr').innerHTML=`<b>Score : ${sc}/${QS.length}</b> · tentative n° ${ATT.Q}<br>`+L.join('<br>')+'<br><small>La bonne réponse n’est expliquée qu’une fois trouvée. Le nombre de tentatives figure dans le bilan.</small>';bilan('Mode Simple (QCM)',sc,QS.length,Lb.concat([`Tentatives de correction : ${ATT.Q}`]),{m:'Q',a:ans,n:ATT.Q})};
+const makeTP=name=>{const R=RNGn('tp',name),pick=a=>a[Math.floor(R()*a.length)],g=pick([8,10,12,20]),Lc=pick([15,60]),gz=pick([['H2','l’hydrogène'],['N2','l’azote']]),cA=pick([['tol','le toluène'],['eb','l’éthylbenzène'],['nap','le naphtalène']]);
+ return [[`tR ${cA[1]} en min (méthode standard DB-5)`,()=>nom(()=>gk(std(),cA[0]).rt),.25,'min'],
+ [`tR du naphtalène en min avec une rampe de ${g} °C/min (DB-5, autres paramètres standard)`,()=>nom(()=>{const p=std();p.ramp=g;return gk(p,'nap').rt}),.3,'min'],
+ [`Rs entre dodécane et naphtalène avec une colonne DB-5 de ${Lc} m (rampe 15 °C/min)`,()=>nom(()=>{const p=std();p.L=Lc;return rsOf(p,'dod','nap')}),.3,''],
+ [`Temps mort tM en min avec ${gz[1]} à 1,2 mL/min (colonne 30 m × 0,25 mm, méthode standard)`,()=>nom(()=>{const p=std();p.gas=gz[0];return model(p).t0}),.1,'min'],
+ ['Rs entre éthylbenzène et o-xylène (méthode standard DB-5)',()=>nom(()=>rsOf(std(),'eb','xyl')),.3,''],
+ ['En splitless avec l’échantillon non dilué, les pics sont saturés : faut-il diluer ou concentrer l’échantillon ?',null,0,'']]};
+const gradeTP=(T,ans)=>{let sc=0;const L=T.map((t,i)=>{const v=String(ans[i]??'').trim();let ok,txt;if(t[1]){const e=t[1](),vn=Number(v.replace(',','.'));ok=v!==''&&Number.isFinite(vn)&&Math.abs(vn-e)<=t[2];txt=`réponse ${v===''?'—':v}${ok?'':' · hors tolérance (±'+t[2]+(t[3]?' '+t[3]:'')+') : revoyez la manipulation'}`}else{ok=v=='d';txt=`réponse ${v==='d'?'diluer':v==='c'?'concentrer':'—'}${ok?'':' · incorrecte'}`}if(ok)sc++;return`${ok?'✓':'✗'} ${i+1}. ${txt}`});return{sc,L}};
+let TP;const showTP=()=>{TP=makeTP($('nm').value);
+ $('tpr').innerHTML='';$('tpb').innerHTML=TP.map((t,i)=>`<p style="margin:8px 0 2px;font-size:14px"><b>${i+1}.</b> ${t[0]}</p>`+(t[1]?`<input type="number" step="any" id="tp${i}" style="width:120px">`:`<select id="tp${i}" style="width:140px"><option value="">—</option><option value="d">Diluer</option><option value="c">Concentrer</option></select>`)).join('')};
+$('tpv').onclick=()=>{ATT.T++;const ans=TP.map((t,i)=>$('tp'+i).value),r=gradeTP(TP,ans);$('tpr').innerHTML=`<b>Score : ${r.sc}/${TP.length}</b> · tentative n° ${ATT.T}<br>`+r.L.join('<br>')+'<br><small>Les valeurs attendues ne sont pas affichées. Le nombre de tentatives figure dans le bilan.</small>';bilan('Mode Complet (fiche de TP)',r.sc,TP.length,r.L.concat([`Tentatives de correction : ${ATT.T}`]),{m:'T',a:ans,n:ATT.T})};
+let EXV={T:12,R:1.5};const makeEX=name=>{const R=RNGn('ex',name);return{T:[12,13,14][Math.floor(R()*3)],R:[1.5,2][Math.floor(R()*2)]}},mkEX=()=>{EXV=makeEX($('nm').value);$('exT').textContent=EXV.T;$('exR').textContent=String(EXV.R).replace('.',',')};
+const methodParams=p=>Object.fromEntries(Object.entries(p).filter(([k])=>!C.some(c=>c.id===k)));
+const examEval=(p,V)=>{C.forEach(c=>p[c.id]=!(c.ph||c.ex||c.extra));const m=model(p),all=m.pk.filter(k=>!k.solv),el=all.filter(k=>!k.out).sort((a,b)=>a.rt-b.rt),rs=el.slice(1).map((k,i)=>2*(k.rt-el[i].rt)/(peakWidth(k,m)+peakWidth(el[i],m))),mr=rs.length?Math.min(...rs):0,tf=tfin(p),weak=el.filter(k=>!k.sat&&k.h<=10).length;
+ const cr=[['Tous les composés élués après le délai solvant',all.length==7&&el.length==7&&el.every(k=>k.rt>p.sd),`${el.length}/7 élués`],['Rs ≥ '+V.R+' entre pics voisins',el.length==7&&mr>=V.R,'Rs minimal '+mr.toFixed(2)],['Analyse de '+V.T+' min au plus',m.tEnd<=V.T,m.tEnd.toFixed(1)+' min'],['Aucun pic saturé, tous détectables',!el.some(k=>k.sat)&&weak===0,el.filter(k=>k.sat).length+' saturé(s), '+weak+' trop faible(s)'],['Injecteur ≥ 200 °C et T finale ≤ 325 °C',p.injT>=200&&tf<=325,`${p.injT} °C / ${tf} °C`]],sc=cr.filter(c=>c[1]).length,L=cr.map(c=>`${c[1]?'✓':'✗'} ${c[0]} (${c[2]})`);return{cr,sc,L}};
+$('exb').onclick=()=>{ATT.E++;const p=P(),r=examEval(p,EXV);$('exr').innerHTML=`<b>Score : ${r.sc}/${r.cr.length}</b> · tentative n° ${ATT.E}<br>`+r.L.join('<br>');bilan('Mode Examen (défi de méthode)',r.sc,r.cr.length,r.L.concat([`Tentatives de correction : ${ATT.E}`]),{m:'E',f:currentFault(),p:methodParams(p),n:ATT.E})};
+$('nm').addEventListener('change',()=>{ATT={Q:0,T:0,E:0};showQ();showTP();mkEX()});
+
+const calState={points:null,slope:0,intercept:0,yLabel:'Aire simulée'};
+function drawCal(){if(!calState.points)return;const[x,W,H]=fit($('calc')),L=56,B=28,T=10,R=10,pw=W-L-R,ph=H-T-B,pts=calState.points,cmax=Math.max(...pts.map(p=>p.c)),smax=Math.max(...pts.map(p=>p.s)),X=c=>L+c/cmax*pw,Y=s=>T+ph-s/(smax*1.1)*ph;x.strokeStyle='#2b3b40';x.fillStyle='#93a5a8';x.font='11px monospace';for(let i=0;i<=4;i++){const y=T+i/4*ph;x.beginPath();x.moveTo(L,y);x.lineTo(L+pw,y);x.stroke();x.fillText((smax*1.1*(1-i/4)).toFixed(2),6,y+4)}x.beginPath();x.moveTo(L,T+ph);x.lineTo(L+pw,T+ph);x.stroke();for(const p of pts){x.beginPath();x.arc(X(p.c),Y(p.s),4,0,6.3);x.fillStyle='#f2a93b';x.fill()}x.beginPath();x.strokeStyle='#4fc1b8';x.lineWidth=1.5;for(let i=0;i<=50;i++){const c=i/50*cmax,s=calState.slope*c+calState.intercept;i?x.lineTo(X(c),Y(s)):x.moveTo(X(c),Y(s))}x.stroke();x.fillStyle='#93a5a8';x.fillText('Concentration (u.a.)',L+4,H-8);x.save();x.translate(14,T+ph/2);x.rotate(-Math.PI/2);x.fillText(calState.yLabel,0,0);x.restore()}
+$('calC').innerHTML=C.map(c=>`<option value="${c.id}">${c.n}</option>`).join('');$('calC').value='tol';
+$('calIS').innerHTML=C.map(c=>`<option value="${c.id}">${c.n}</option>`).join('');$('calIS').value='bip';
+$('calRun').onclick=()=>{
+ const id=$('calC').value,comp=C.find(c=>c.id===id),mz=+$('calM').value||91,n=Math.max(3,Math.min(8,+$('calN').value||5)),p=P();
+ C.forEach(c=>p[c.id]=(c.id===id));p.acq=$('calA').value;p.sim=[mz];
+ const m=model(p),pk=m.pk.find(q=>q.c.id===id),msg=t=>{calState.points=null;const[x,W,H]=fit($('calc'));x.clearRect(0,0,W,H);$('calRes').innerHTML=`<span style="color:var(--warn)">⚠ ${t}</span>`};
+ if(!pk||pk.out)return msg('Ce composé n’est pas élué avec la méthode actuelle.');
+ const ionInt=spec(comp,p)[mz]||0;if(p.acq==='sim'&&!ionInt)return msg(`L’ion m/z ${mz} est absent du spectre de ${comp.n}.`);
+ const isId=$('calIS').value,isMode=$('calMethod').value==='is';
+ if(isMode&&isId===id)return msg('L’étalon interne doit être différent de l’analyte dosé.');
+ const pIS={...p};C.forEach(c=>pIS[c.id]=(c.id===isId));
+ let isMz=null;
+ if(isMode&&pIS.acq==='sim'){const isComp=C.find(c=>c.id===isId),isIons=Object.entries(spec(isComp,pIS));if(isIons.length){isMz=+isIons.reduce((a,b)=>b[1]>a[1]?b:a)[0];pIS.sim=[isMz]}}
+ const mIS=model(pIS),pkIS=mIS.pk.find(q=>q.c.id===isId);
+ if(isMode&&(!pkIS||pkIS.out))return msg('L’étalon interne choisi n’élue pas avec cette méthode.');
+ const raw=30*(m.inj.transfer*21)*p.injVol/Math.max(1,p.dilution||1),rawSafe=Math.max(1e-9,raw),wA=pk.s*(1+m.tk)*1.2533,sigAdd=.5*wA,rnd=()=>{let u=0;for(let i=0;i<6;i++)u+=Math.random();return(u-3)/Math.sqrt(.5)};
+ let sat=false;
+ const pts=Array.from({length:n},(_,i)=>.5+i*2).map(c=>{
+  const injErr=$('calJitter').checked?(1+0.06*rnd()):1,r=raw*injErr*c/5,scale=Math.min(140,r)/rawSafe,hEst=pk.h*(r/rawSafe);
+  if(r>140||hEst>DET_CAP)sat=true;
+  const aAna=Math.max(0,peakArea({...pk,h:pk.h*scale},m)*(1+.015*rnd())+sigAdd*rnd());
+  const rIS=raw*injErr,scaleIS=Math.min(140,rIS)/rawSafe;
+  if(isMode&&(rIS>140||pkIS.h*(rIS/rawSafe)>DET_CAP))sat=true;
+  const aIS=isMode?Math.max(1e-6,peakArea({...pkIS,h:pkIS.h*scaleIS},mIS)*(1+.015*rnd())):1;
+  return{c,s:isMode?(aAna/aIS):aAna};
+ });
+ const xs=pts.map(q=>q.c),ys=pts.map(q=>q.s),mx=xs.reduce((a,b)=>a+b,0)/n,my=ys.reduce((a,b)=>a+b,0)/n,sxx=xs.reduce((a,x)=>a+(x-mx)**2,0),sxy=xs.reduce((a,x,i)=>a+(x-mx)*(ys[i]-my),0),slope=sxx?sxy/sxx:0,intercept=my-slope*mx;
+ const ssTot=ys.reduce((a,y)=>a+(y-my)**2,0),ssRes=ys.reduce((a,y,i)=>a+(y-(slope*xs[i]+intercept))**2,0),r2=ssTot>0?1-ssRes/ssTot:1;
+ calState.points=pts;calState.slope=slope;calState.intercept=intercept;calState.yLabel=isMode?'Rapport A / A_IS':'Aire simulée';drawCal();
+ const isLabel=isMode?C.find(c=>c.id===isId).n+(pIS.acq==='sim'&&isMz?' (SIM m/z '+isMz+')':''):'';
+ $('calRes').innerHTML=`<b>${isMode?'Étalon interne ('+isLabel+')':'Étalonnage externe'} :</b> y = ${slope.toFixed(4)}·C ${intercept>=0?'+':'−'} ${Math.abs(intercept).toFixed(4)} · <b>R² simulé = ${r2.toFixed(4)}</b><br><span style="color:var(--mut)">LOD/LOQ non calculées : ce jeu de données synthétique n'inclut ni blancs analytiques ni série spécifique aux faibles concentrations.</span>`+(sat?'<br><span style="color:var(--warn)">⚠ Saturation détecteur aux fortes concentrations.</span>':'');
+};
+$('calClear').onclick=()=>{calState.points=null;const[x,W,H]=fit($('calc'));x.clearRect(0,0,W,H);$('calRes').innerHTML=''};
+
+$('mode').onclick=()=>{const s=document.body.dataset.mode=='simple';document.body.dataset.mode=s?'complet':'simple';$('mode').textContent='Mode : '+(s?'Complet':'Simple');checks(P())};
+$('exam').onclick=()=>{const e=document.body.classList.toggle('exam');$('exam').textContent=e?'Quitter le mode examen':'Mode examen';if(e){HIDDEN_FAULT=null;$('faultMode').value='none';$('faultQuiz').style.display='none';start()}};
+$('zreset').onclick=()=>{ZV=[0,0];if(run)draw()};
+['p1','p2','p3','p4','p5','p7'].forEach(id=>{const f=$(id).onclick;$(id).onclick=()=>{$('dilution').value=1;f()}});
+{const f=$('p6').onclick;$('p6').onclick=()=>{$('dilution').value=20;f()}}
+
+/* ===== V6.3.0 : journal, superposition, défi, feuille de route, vues, remise à zéro ===== */
+var FZ=[],JR=[],RL=[],jN=0,fN=0,EICOK=false,ATT={Q:0,T:0,E:0},INIT0={};
+const PH_LAB={db5:'DB-5',wax:'WAX'};
+function fnum(x,d=2){return Number(x).toFixed(d).replace('.',',')}
+function resultsOf(m){const pk=m.pk.filter(k=>!k.solv&&!k.out&&k.h>3).sort((a,b)=>a.rt-b.rt);let rsMin=null,pair='—';for(let i=1;i<pk.length;i++){const r=2*(pk[i].rt-pk[i-1].rt)/(peakWidth(pk[i],m)+peakWidth(pk[i-1],m));if(rsMin===null||r<rsMin){rsMin=r;pair=pk[i-1].c.n+' / '+pk[i].c.n}}return{pk,rsMin,pair,nSat:pk.filter(k=>k.sat).length,nHid:pk.filter(k=>k.rt<m.p.sd).length,nOut:m.pk.filter(k=>!k.solv&&k.out).length,nSel:C.filter(c=>m.p[c.id]).length}}
+function describeP(p){return{phase:PH_LAB[p.phase]||p.phase,col:`${p.L} m × ${p.dc} mm × ${p.f} µm`,gas:`${p.gas} ${p.flow} mL/min`,four:p.thermalMode==='isothermal'?`isotherme ${p.isoTemp} °C / ${p.isoTime} min`:`${p.ti} °C (${p.h0} min) → ${p.tf} °C à ${p.ramp} °C/min (${p.hf} min)`,inj:`${p.injMode==='split'?'split 1:'+p.split:'splitless, purge '+p.purgeTime+' min'}, ${p.injVol} µL, ×${p.dilution}, ${p.injT} °C`,det:`${p.ion}/${p.acq}, délai solvant ${p.sd} min`}}
+function addJournal(){if(!run){$('jMsg').textContent='Lancez d’abord une analyse.';return}const m=run.m,r=resultsOf(m);JR.push({id:'M'+(jN++),t:new Date(),d:describeP(m.p),tM:m.t0,tEnd:m.tEnd,np:r.pk.length,ns:r.nSel,rs:r.rsMin,pair:r.pair,sat:r.nSat,hid:r.nHid,out:r.nOut});if(JR.length>60)JR.shift();renderJournal();$('jMsg').textContent=`Essai ${JR[JR.length-1].id} ajouté.`}
+function renderJournal(){$('jB').innerHTML=JR.map(e=>`<tr><td><b>${e.id}</b></td><td>${e.d.phase}</td><td>${e.d.col}</td><td>${e.d.gas}</td><td>${e.d.four}</td><td>${e.d.inj}</td><td>${fnum(e.tM)}</td><td>${fnum(e.tEnd,1)}</td><td>${e.np}/${e.ns}${e.hid?' · '+e.hid+' ⊘':''}</td><td>${e.rs===null?'—':fnum(e.rs)}<br><small>${e.pair}</small></td><td>${e.sat}</td></tr>`).join('')||'<tr><td colspan="11">Aucun essai enregistré.</td></tr>'}
+function jLine(e){return `${e.id} · ${e.d.phase} · ${e.d.col} · ${e.d.gas} · ${e.d.four} · ${e.d.inj} · Rs min ${e.rs===null?'—':fnum(e.rs)} (${e.pair}) · ${fnum(e.tEnd,1)} min`}
+function journalLines(){if(!JR.length)return[];const L=['Journal des essais : '+JR.length+' essai(s)'+(JR.length>12?' (12 derniers ci-dessous)':'')];JR.slice(-12).forEach(e=>L.push('  '+jLine(e)));return L}
+function journalCsv(){const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const head=['Essai','Date','Phase','Colonne','Gaz et débit','Four','Injection','Détection','tM (min)','Durée (min)','Pics élués','Composés choisis','Rs minimal','Couple critique','Pics saturés','Pics dans le délai solvant','Composés non élués'];const rows=[head.map(q).join(';')];JR.forEach(e=>rows.push([q(e.id),q(e.t.toLocaleString('fr-FR')),q(e.d.phase),q(e.d.col),q(e.d.gas),q(e.d.four),q(e.d.inj),q(e.d.det),fnum(e.tM),fnum(e.tEnd,1),e.np,e.ns,e.rs===null?'':fnum(e.rs),q(e.pair),e.sat,e.hid,e.out].join(';')));return rows.join('\r\n')}
+function freezeRun(){if(!run){$('jMsg').textContent='Lancez d’abord une analyse.';return}const m=run.m,n=Math.floor(m.tEnd/0.01)+1,arr=new Float32Array(n);for(let i=0;i<n;i++)arr[i]=tic(m,i*0.01,i);const d=describeP(m.p);FZ.push({arr,label:`F${++fN} · ${d.phase}, ${m.p.L} m, ${m.p.gas} ${m.p.flow}, ${m.p.thermalMode==='isothermal'?m.p.isoTemp+' °C iso':m.p.ramp+' °C/min'}`});if(FZ.length>3)FZ.shift();const cols=['#6ea8fe','#c792ea','#9bd16b'];FZ.forEach((f,i)=>f.color=cols[i%3]);$('jMsg').textContent=`Chromatogramme figé (${FZ.length}/3).`;draw()}
+function updateSep(m){const el=$('sepSt');if(!el)return;const a=m.pk.find(k=>k.c.id==='pxy'&&!k.out&&k.h>3),b=m.pk.find(k=>k.c.id==='mxy'&&!k.out&&k.h>3);if(!a||!b){el.textContent='Pour le défi, les deux xylènes (p et m) doivent être présents et élués : utilisez le préréglage « Défi de séparation ».';return}const rs=2*Math.abs(b.rt-a.rt)/(peakWidth(a,m)+peakWidth(b,m)),ok=rs>=1;el.innerHTML=`Rs(p-xylène / m-xylène) = <b>${fnum(rs)}</b> · phase ${PH_LAB[m.p.phase]||m.p.phase} · durée ${fnum(m.tEnd,1)} min · ${ok?'<b style="color:var(--acc)">✓ objectif atteint</b>':'<b style="color:var(--warn)">✗ objectif non atteint</b>'}`}
+function tAxisMax(){return run?Math.max(run.m.tEnd,...(FZ||[]).map(f=>(f.arr.length-1)*0.01)):0}
+function onRun(){const m=run.m,r=resultsOf(m);RL.push({p:{...m.p},nSat:r.nSat});if(RL.length>400)RL.shift();renderRoad();updateSep(m);if($('jAuto').checked)addJournal()}
+/* feuille de route TP1 : les conditions C et D sont évaluées à composition constante sur DB-5 */
+function roadStatus(){const S0=std(),same=p=>C.every(c=>!!p[c.id]===!!S0[c.id]),keys=['injT','split','flow','ti','h0','ramp','tf','hf','sd','gas','injMode','injVol','dilution','L','dc','f','phase'];
+const isStdRun=p=>keys.every(k=>p[k]===S0[k])&&p.thermalMode==='programmed'&&p.ion==='EI'&&p.acq==='scan'&&same(p);
+const prog=r=>r.p.thermalMode==='programmed',iso=r=>r.p.thermalMode==='isothermal',nAlk=p=>C.filter(c=>c.nC&&p[c.id]).length,dist=(a,k)=>new Set(a.map(r=>r.p[k])).size;
+const groups={};RL.filter(r=>r.p.phase==='db5').forEach(r=>{const k=C.filter(c=>r.p[c.id]).map(c=>c.id).join(',');(groups[k]=groups[k]||[]).push(r)});
+const bestOf=(score,zero)=>Object.values(groups).map(score).reduce((m,x)=>x.sum>m.sum?x:m,zero);
+const C_=bestOf(g=>{const ci=dist(g.filter(iso),'isoTemp'),cr=dist(g.filter(prog),'ramp');return{ci,cr,sum:Math.min(ci,2)+Math.min(cr,3)}},{ci:0,cr:0,sum:-1});
+const D_=bestOf(g=>{const a=g.filter(prog),d={fl:dist(a,'flow'),L:dist(a,'L'),dc:dist(a,'dc'),fi:dist(a,'f'),gz:dist(a,'gas')};d.sum=Math.min(d.fl,3)+Math.min(d.L,3)+Math.min(d.dc,2)+Math.min(d.fi,2)+Math.min(d.gz,3);return d},{fl:0,L:0,dc:0,fi:0,gz:0,sum:-1});
+const A=RL.some(r=>isStdRun(r.p)),B1=RL.some(r=>prog(r)&&nAlk(r.p)>=5),B2=RL.some(r=>iso(r)&&nAlk(r.p)>=5),E1=RL.some(r=>prog(r)&&r.p.ramp>=40&&r.p.dod&&r.p.nap);
+const F1=RL.some(r=>r.p.injMode==='splitless'&&r.p.dilution===1&&r.nSat>0),F2=RL.some(r=>r.p.injMode==='splitless'&&r.p.dilution>1&&r.nSat===0),G=new Set(RL.filter(r=>r.p.phe&&r.p.ebt).map(r=>r.p.phase));
+const y=b=>b?'✓':'✗';
+return[['A','Méthode de référence (« Méthode standard »)',A,''],
+['B','Étalon alcanes : en programmation puis en isotherme',B1&&B2,`programmé ${y(B1)} · isotherme ${y(B2)}`],
+['C','Four : au moins 2 isothermes et 3 rampes, même mélange (DB-5)',C_.ci>=2&&C_.cr>=3,`isothermes ${Math.min(C_.ci,2)}/2 · rampes ${Math.min(C_.cr,3)}/3`],
+['D','Débit, colonne et gaz, un paramètre à la fois (DB-5)',D_.fl>=3&&D_.L>=3&&D_.dc>=2&&D_.fi>=2&&D_.gz>=3,`débits ${Math.min(D_.fl,3)}/3 · longueurs ${Math.min(D_.L,3)}/3 · diamètres ${Math.min(D_.dc,2)}/2 · films ${Math.min(D_.fi,2)}/2 · gaz ${Math.min(D_.gz,3)}/3`],
+['E','Coélution et EIC (rampe rapide, m/z 57 et 128)',E1&&EICOK,`rampe rapide ${y(E1)} · EIC 57/128 ${y(EICOK)}`],
+['F','Injection : saturation en splitless, puis correction par dilution',F1&&F2,`saturation ${y(F1)} · correction ${y(F2)}`],
+['G','Phase : DB-5 puis WAX (« Hétéroatomes & isotopes »)',G.has('db5')&&G.has('wax'),`DB-5 ${y(G.has('db5'))} · WAX ${y(G.has('wax'))}`]]}
+function renderRoad(){$('roadL').innerHTML=roadStatus().map(x=>`<li style="margin:6px 0"><b>${x[2]?'☑':'☐'} ${x[0]}.</b> ${x[1]}${x[3]?`<br><small style="color:var(--mut)">${x[3]}</small>`:''}</li>`).join('')}
+/* vues */
+function setView(v){document.body.dataset.view=v;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===v?'true':'false'));dispatchEvent(new Event('resize'))}
+/* réglages en attente et remise à zéro */
+function setDirty(){if(!run)return;$('go').classList.add('dirty');$('dirty').textContent='⚠ Réglages modifiés : cliquez sur « Lancer l’analyse » pour les appliquer.'}
+function clearDirty(){$('go').classList.remove('dirty');$('dirty').textContent=''}
+const RESET_IDS=['cL','cD','cF','cPhase','gas','injMode','injVol','dilution','linerVol','purgeTime','interfaceT','outletMbar','sourceT','electronEnergy','emissionCurrent','ciPressure','thermalMode','isoTemp','isoTime','ion','acq','sim',...S.map(s=>s[0]),...C.map(c=>'c_'+c.id)];
+RESET_IDS.forEach(id=>{const e=$(id);if(e)INIT0[id]=e.type==='checkbox'?e.checked:e.value});
+function resetAll(){RESET_IDS.forEach(id=>{const e=$(id);if(!e)return;if(e.type==='checkbox')e.checked=INIT0[id];else e.value=INIT0[id]});EIC=[];$('eic').value='';ZV=[0,0];applyThermalModeUi();start()}
+[...S.map(s=>s[0]),...C.map(c=>'c_'+c.id)].forEach(id=>{const e=$(id);if(e){e.addEventListener('input',setDirty);e.addEventListener('change',setDirty)}});
+$('rst').onclick=resetAll;
+/* « Méthode standard » rétablit aussi le mélange standard (référence utilisée par la correction) */
+{const f1=$('p1').onclick;$('p1').onclick=()=>{const S0=std();C.forEach(c=>{const e=$('c_'+c.id);if(e)e.checked=!!S0[c.id]});f1()}}
+$('p8').onclick=()=>{C.forEach(c=>$('c_'+c.id).checked=['eb','pxy','mxy','xyl'].includes(c.id));preset({thermalMode:'programmed',isoTemp:150,isoTime:20,cPhase:'db5',cL:30,cD:'0.25',cF:'0.25',injT:250,split:20,flow:1.2,ti:40,h0:1,ramp:15,tf:280,hf:2,sd:2,lo:40,hi:300,ion:'EI',acq:'scan',sim:'91,92',gas:'He',injMode:'split',injVol:1,dilution:1,linerVol:0.9,purgeTime:1,interfaceT:280,outletMbar:1,sourceT:230,electronEnergy:70,emissionCurrent:100,ciPressure:0.5})};
+$('jAdd').onclick=addJournal;$('jFreeze').onclick=freezeRun;$('jUnfreeze').onclick=()=>{FZ=[];$('jMsg').textContent='Superpositions effacées.';run&&draw()};
+$('jClr').onclick=()=>{JR=[];jN=0;renderJournal();$('jMsg').textContent='Journal effacé.'};
+$('jCsv').onclick=()=>{if(!JR.length){$('jMsg').textContent='Journal vide.';return}downloadText('journal_essais_gcms_V6_3_1.csv','\ufeff'+journalCsv(),'text/csv;charset=utf-8')};
+$('jCopy').onclick=async()=>{const t=JR.map(jLine).join('\n');if(!t){$('jMsg').textContent='Journal vide.';return}try{await navigator.clipboard.writeText(t);$('jMsg').textContent='Journal copié.'}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();$('jMsg').textContent=ok?'Journal copié.':'Copie impossible : sélectionnez le tableau à la main.'}};
+$('eb').addEventListener('click',()=>{if(run&&run.m.p.acq==='scan'&&run.m.p.dod&&run.m.p.nap&&EIC.includes(57)&&EIC.includes(128))EICOK=true;renderRoad()});
+$('roadRst').onclick=()=>{RL=[];EICOK=false;renderRoad()};
+$('exam').addEventListener('click',()=>{FZ=[];run&&draw()});
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setView(b.dataset.t));
+renderJournal();renderRoad();
+$('mode').addEventListener('click',()=>{if(document.body.dataset.mode==='simple'&&document.body.dataset.view!=='all')setView('all')});
+{const v=new URLSearchParams(location.search).get('vue');document.body.dataset.view='all';if(v&&['tp1','chrom','spec','quant','diag','eval'].includes(v)){if(document.body.dataset.mode==='simple')$('mode').click();setView(v)}}
+/* ===== V6.4.0 : partage de défis par URL (?defi=...) ===== */
+const METHOD_IDS=['cL','cD','cF','cPhase','gas','injMode','injVol','dilution','linerVol','purgeTime','interfaceT','outletMbar','sourceT','electronEnergy','emissionCurrent','ciPressure','thermalMode','isoTemp','isoTime','ion','acq','sim',...S.map(s=>s[0])];
+const VALID_VIEWS=['all','tp1','chrom','spec','quant','diag','eval'];
+const VALID_FAULTS=['none','air_leak','column_bleed','dirty_liner','weak_filament'];
+function encodeDefi(obj){
+ const bytes=new TextEncoder().encode(JSON.stringify(obj));
+ let bin='';for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
+ return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function decodeDefi(str){
+ if(!str||str.length>6000)return null;
+ const b64=str.replace(/-/g,'+').replace(/_/g,'/');
+ const pad=b64+'==='.slice((b64.length+3)%4);
+ const bin=atob(pad);
+ const bytes=new Uint8Array(bin.length);
+ for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+ const parsed=JSON.parse(new TextDecoder().decode(bytes));
+ return(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))?parsed:null;
+}
+function showDefiBanner(title,text,warn=false){
+ const b=$('defiBanner'),t=$('defiText');
+ if(!b||!t)return;
+ t.textContent='';
+ const strong=document.createElement('b');
+ strong.textContent=title;
+ t.appendChild(strong);
+ if(text)t.appendChild(document.createTextNode(' — '+text));
+ b.classList.toggle('warn',warn);
+ b.style.display='flex';
+}
+$('defiClose').onclick=()=>{$('defiBanner').style.display='none'};
+$('defiMake').onclick=()=>{
+ const payload={v:1};
+ const msg=$('defiMsg').value.trim().slice(0,300);
+ if(msg)payload.msg=msg;
+ const vw=$('defiView').value;
+ if(VALID_VIEWS.includes(vw)&&vw!=='all')payload.view=vw;
+ if($('defiExam').checked)payload.exam=true;
+ payload.mode=(payload.exam||payload.view)?'complet':document.body.dataset.mode;
+ if($('defiIncMethod').checked){
+  payload.p={};
+  METHOD_IDS.forEach(id=>{const el=$(id);if(el)payload.p[id]=el.value});
+  payload.c=C.filter(c=>$('c_'+c.id)&&$('c_'+c.id).checked).map(c=>c.id);
+ }
+ if($('defiIncFault').checked){
+  const f=currentFault();
+  if(!VALID_FAULTS.includes(f)||f==='none'){
+   $('defiGenMsg').textContent='⚠ Aucune panne active : choisissez une panne dans « Diagnostic » avant de cocher cette option.';
+   return;
+  }
+  payload.fault=f;payload.hideFault=true;
+ }
+ const base=location.href.split('?')[0].split('#')[0];
+ const url=base+'?defi='+encodeDefi(payload);
+ $('defiUrl').value=url;
+ const notes=[`Lien prêt (${url.length} caractères).`];
+ if(payload.hideFault&&payload.exam)notes.push('Note : le mode examen masque le panneau de diagnostic.');
+ if(location.protocol==='file:')notes.push('Fichier local : hébergez la page pour un lien cliquable en classe.');
+ $('defiGenMsg').textContent=notes.join(' ');
+};
+$('defiCopy').onclick=async()=>{
+ const u=$('defiUrl').value;
+ if(!u){$('defiGenMsg').textContent='Générez d’abord un lien.';return}
+ try{await navigator.clipboard.writeText(u);$('defiGenMsg').textContent='Lien copié dans le presse-papiers.'}
+ catch(e){$('defiUrl').select();let ok=false;try{ok=document.execCommand('copy')}catch(_){} $('defiGenMsg').textContent=ok?'Lien copié.':'Copie impossible : sélectionnez le champ et copiez manuellement.'}
+};
+function applyDefiFromUrl(){
+ const raw=new URLSearchParams(location.search).get('defi');
+ if(!raw)return;
+ let d=null;
+ try{d=decodeDefi(raw)}catch(e){d=null}
+ if(!d){showDefiBanner('Défi invalide','le paramètre ?defi= de l’URL n’a pas pu être lu.',true);return}
+ if(d.mode==='complet'||d.exam===true||(d.view&&d.view!=='all')){
+  document.body.dataset.mode='complet';$('mode').textContent='Mode : Complet';
+ }else if(d.mode==='simple'){
+  document.body.dataset.mode='simple';$('mode').textContent='Mode : Simple';
+ }
+ if(d.p&&typeof d.p==='object'){
+  METHOD_IDS.forEach(id=>{
+   if(!(id in d.p))return;
+   const el=$(id);if(!el)return;
+   const val=d.p[id];
+   if(el.tagName==='SELECT'){
+    if([...el.options].some(o=>o.value===String(val)))el.value=String(val);
+   }else if(el.type==='number'){
+    const n=Number(val);
+    if(Number.isFinite(n)){
+     const mn=el.min!==''?Number(el.min):-Infinity,mx=el.max!==''?Number(el.max):Infinity;
+     el.value=String(Math.min(mx,Math.max(mn,n)));
+    }
+   }else if(id==='sim'){
+    el.value=String(val||'').replace(/[^0-9,; ]/g,'').slice(0,80);
+   }
+  });
+ }
+ if(Array.isArray(d.c)){
+  const allowed=new Set(d.c.map(String));
+  C.forEach(c=>{const el=$('c_'+c.id);if(el)el.checked=allowed.has(c.id)});
+ }
+ if(d.fault&&VALID_FAULTS.includes(d.fault)){
+  if(d.hideFault&&d.fault!=='none'){
+   HIDDEN_FAULT=d.fault;$('faultMode').value='none';$('faultQuiz').style.display='block';$('faultGuess').value='';$('faultFeedback').textContent='';
+  }else{
+   HIDDEN_FAULT=null;$('faultMode').value=d.fault;$('faultQuiz').style.display='none';
+  }
+ }
+ if(d.exam===true){
+  document.body.classList.add('exam');$('exam').textContent='Quitter le mode examen';FZ=[];
+ }
+ if(d.view&&VALID_VIEWS.includes(d.view)&&document.body.dataset.mode==='complet')setView(d.view);
+ const text=d.msg?String(d.msg).slice(0,300):(d.hideFault?'Identifiez la panne cachée à partir du contrôle PFTBA et du chromatogramme.':'Méthode préchargée depuis le lien enseignant.');
+ showDefiBanner(d.exam?'Défi examen chargé':'Défi chargé',text,false);
+ applyThermalModeUi();refreshQuad();drawTune();start();
+}
+
+EX.push([`Préréglage « Défi de séparation » (EI, scan, DB-5). Affichez les EIC m/z 91 puis 106 : que constatez-vous pour le p- et le m-xylène ? Quel paramètre faut-il changer pour atteindre Rs ≥ 1,0 ?`,()=>{const mk=ph=>{const q=std();C.forEach(c=>q[c.id]=['eb','pxy','mxy','xyl'].includes(c.id));q.phase=ph;const m=model(q),a=m.pk.find(k=>k.c.id==='pxy'),b=m.pk.find(k=>k.c.id==='mxy');return (2*Math.abs(b.rt-a.rt)/(peakWidth(a,m)+peakWidth(b,m))).toFixed(1).replace('.',',')};return `Les deux isomères ont des spectres quasi identiques (ion de base m/z 91, M⁺• 106) : un EIC ne les distingue pas, seule la chromatographie peut les séparer. Avec la méthode standard (30 m, 15 °C/min), Rs(p/m) ≈ ${mk('db5')} sur DB-5 et ≈ ${mk('wax')} sur WAX. Sur DB-5, atteindre Rs ≥ 1,0 oblige à cumuler les leviers d’efficacité N (colonne longue et étroite, gaz adapté, débit et rampe ajustés) ; sur WAX, qui augmente α, l’objectif est atteint bien plus facilement : quand α est proche de 1, la sélectivité de la phase est le levier le plus puissant.`}]);
+$('ex').innerHTML='<h2>Exercice guidé (Master)</h2>'+EX.map((e,i)=>`<p style="margin:8px 0 2px"><b>${i+1}.</b> ${e[0]}</p><details><summary>Voir le corrigé</summary><p style="margin:4px 0;font-size:14px">${typeof e[1]=='function'?e[1]():e[1]}</p></details>`).join('');
+showQ();showTP();mkEX();
+function qloop(t){if(qc.offsetParent!==null)quad(t);requestAnimationFrame(qloop)}refreshQuad();requestAnimationFrame(qloop);
+if(new URLSearchParams(location.search).get('mode')==='complet'){document.body.dataset.mode='complet';$('mode').textContent='Mode : Complet'}
+applyDefiFromUrl();
+drawTune();checks(P());
+</script></body></html>
